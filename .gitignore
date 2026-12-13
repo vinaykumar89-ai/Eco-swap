@@ -1,0 +1,13 @@
+﻿.env
+backend/.env
+backend/venv/
+backend/__pycache__/
+backend/*.db
+backend/*.log
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/*.pid
+*.Zone.Identifier
+eco-swap-new/
+/package-lock.json
