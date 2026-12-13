@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info } from 'lucide-react';
 import './App.css';
 import AskAI from "./pages/AskAI";
 import EscrowProgressBar from "./components/EscrowProgressBar";
 
 const VantaRiftBackdrop = lazy(() => import("./components/VantaRiftBackdrop"));
+
+const SWIPE_TABS = ['dashboard', 'swap', 'messages', 'askai'];
+const TAB_ORDER = ['dashboard', 'swap', 'sell', 'academics', 'bundles', 'lostfound', 'messages', 'askai'];
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 const WS_URL = API_URL.replace(/^http/, 'ws');
@@ -175,6 +179,10 @@ function App() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
   const [showScanner, setShowScanner] = useState(false);
+  const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
+  const [tabAnimDir, setTabAnimDir] = useState('fade');
+  const touchStartRef = useRef({ x: 0, y: 0, ignored: true });
+  const touchCurrentRef = useRef({ x: 0, y: 0 });
   
   const [chatPeer, setChatPeer] = useState(null); 
   const [chatMessages, setChatMessages] = useState([]);
@@ -634,6 +642,82 @@ function App() {
   const getInitials = (name) => name ? name.substring(0, 2).toUpperCase() : 'U';
   const SkeletonCard = () => (<div className="item-card"><div className="skeleton skel-title"></div><div className="skeleton skel-text"></div><div className="skeleton skel-price"></div></div>);
 
+  const switchTab = (nextTab, explicitDir) => {
+    if (nextTab === homeTab && currentPage === 'home') return;
+    if (explicitDir) {
+      setTabAnimDir(explicitDir);
+    } else {
+      const prevIdx = TAB_ORDER.indexOf(homeTab);
+      const nextIdx = TAB_ORDER.indexOf(nextTab);
+      setTabAnimDir(nextIdx > prevIdx ? 'next' : nextIdx < prevIdx ? 'prev' : 'fade');
+    }
+    setCurrentPage('home');
+    setHomeTab(nextTab);
+    setMoreDrawerOpen(false);
+  };
+
+  const isAnyModalOpen =
+    modalOpen ||
+    termsModalOpen ||
+    rejectModalOpen ||
+    otpModalOpen ||
+    historyModalOpen ||
+    profileModalOpen ||
+    moreDrawerOpen ||
+    showScanner;
+
+  const handleContentTouchStart = (e) => {
+    if (
+      !isLoggedIn ||
+      currentPage !== 'home' ||
+      isAnyModalOpen ||
+      typeof window === 'undefined' ||
+      window.innerWidth >= 768 ||
+      e.touches.length !== 1
+    ) {
+      touchStartRef.current = { x: 0, y: 0, ignored: true };
+      return;
+    }
+
+    const blockedTarget = e.target.closest(
+      'input, textarea, select, [data-no-swipe="true"], .filter-bar, .action-tabs'
+    );
+    if (blockedTarget) {
+      touchStartRef.current = { x: 0, y: 0, ignored: true };
+      return;
+    }
+
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY, ignored: false };
+    touchCurrentRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleContentTouchMove = (e) => {
+    if (touchStartRef.current.ignored || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchCurrentRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleContentTouchEnd = () => {
+    if (touchStartRef.current.ignored) return;
+    const deltaX = touchCurrentRef.current.x - touchStartRef.current.x;
+    const deltaY = touchCurrentRef.current.y - touchStartRef.current.y;
+    touchStartRef.current.ignored = true;
+
+    if (Math.abs(deltaX) <= 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5) {
+      return;
+    }
+
+    const currentIdx = SWIPE_TABS.indexOf(homeTab);
+    if (currentIdx === -1) return;
+
+    if (deltaX < 0 && currentIdx < SWIPE_TABS.length - 1) {
+      switchTab(SWIPE_TABS[currentIdx + 1], 'next');
+    } else if (deltaX > 0 && currentIdx > 0) {
+      switchTab(SWIPE_TABS[currentIdx - 1], 'prev');
+    }
+  };
+
   const filteredSwapFeed = swapFeed.filter((item) => {
     const isOffCampus = (item.listing_type || '').toLowerCase().includes('off-campus') || (item.location || '').toLowerCase().includes('off-campus');
     const matchesScope =
@@ -681,22 +765,22 @@ function App() {
           </div>
         )}
         
-        <nav className="nav" style={{alignItems: 'center'}}>
+        <nav className="nav gap-2" style={{alignItems: 'center'}}>
           <button className="nav-link" onClick={() => setDarkMode(!darkMode)} title="Toggle Dark Mode">{darkMode ? '☀️' : '🌙'}</button>
           <button className="nav-link" onClick={() => setFinalsMode(!finalsMode)} title="Toggle Finals Mode">{finalsMode ? '🔥 Finals' : '📚 Normal'}</button>
-          <button onClick={() => setCurrentPage('about')} className={`nav-link ${currentPage === 'about' ? 'active' : ''}`}>About</button>
+          <button onClick={() => setCurrentPage('about')} className={`nav-link hidden sm:inline-flex ${currentPage === 'about' ? 'active' : ''}`}>About</button>
           
           {isLoggedIn ? (
             <>
-              <span className="eco-badge" onClick={() => {setCurrentPage('home'); setHomeTab('messages');}} style={{cursor: 'pointer', position: 'relative'}}>
-                💬 Chat {unreadCount > 0 && <span style={{position: 'absolute', top: '-6px', right: '-6px', background: 'red', color: 'white', borderRadius: '50%', padding: '2px 6px', fontSize: '10px'}}>{unreadCount}</span>}
+              <span className="eco-badge hidden sm:inline-flex" onClick={() => switchTab('messages')} style={{cursor: 'pointer', position: 'relative'}}>
+                💬 Chat {unreadCount > 0 && <span style={{position: 'absolute', top: '-6px', right: '-6px', background: '#ef4444', color: 'white', borderRadius: '50%', padding: '2px 6px', fontSize: '10px'}}>{unreadCount}</span>}
               </span>
               <span className="eco-badge">🪙 {user.eco_credits}</span>
               
               <div className="account-dropdown-wrapper" ref={accountMenuRef}>
                 <button className="account-btn" onClick={() => setAccountMenuOpen(!accountMenuOpen)}>
                   <div className="avatar">{getInitials(user.username)}</div>
-                  <span style={{fontWeight: 600, fontSize: '14px', margin: '0 4px'}}>Account</span>
+                  <span className="hidden sm:inline" style={{fontWeight: 600, fontSize: '14px', margin: '0 4px'}}>Account</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{transform: accountMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: 'var(--text-muted)'}}><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 {accountMenuOpen && (
@@ -709,14 +793,20 @@ function App() {
                     </div>
                     <div className="dropdown-divider"></div>
                     <div className="dropdown-group">
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setCurrentPage('home'); setHomeTab('dashboard'); }}>
+                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('dashboard'); }}>
                         <span className="dropdown-icon">👤</span> <span>View Dashboard</span>
                       </button>
                       <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setProfileModalOpen(true); }}>
                         <span className="dropdown-icon">⚙️</span> <span>Update Profile</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setCurrentPage('home'); setHomeTab('academics'); }}>
+                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('academics'); }}>
                         <span className="dropdown-icon">📚</span> <span>Academics</span>
+                      </button>
+                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('bundles'); }}>
+                        <span className="dropdown-icon">📦</span> <span>Bundles</span>
+                      </button>
+                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('lostfound'); }}>
+                        <span className="dropdown-icon">🔍</span> <span>Lost &amp; Found</span>
                       </button>
                       <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setHistoryModalOpen(true); }}>
                         <span className="dropdown-icon">📜</span> <span>Swap History ({swapHistory.length})</span>
@@ -759,9 +849,96 @@ function App() {
         </div>
       )}
 
-      <main className="content">
+      <main
+        className="content pb-24 md:pb-8"
+        onTouchStart={handleContentTouchStart}
+        onTouchMove={handleContentTouchMove}
+        onTouchEnd={handleContentTouchEnd}
+      >
         {currentPage === 'home' && (
           <div className="home-layout">
+            {isLoggedIn && (
+              <>
+                <div className="hidden md:flex items-center gap-2 p-1.5 rounded-full bg-[#0b1218]/80 backdrop-blur-xl border border-white/10 overflow-x-auto" data-no-swipe="true">
+                  {[
+                    { id: 'dashboard', label: '📊 Dashboard' },
+                    { id: 'swap', label: '📦 Marketplace' },
+                    { id: 'sell', label: '➕ List Item' },
+                    { id: 'academics', label: '📚 Academics' },
+                    { id: 'bundles', label: '📦 Bundles' },
+                    { id: 'lostfound', label: '🔍 Lost & Found' },
+                    { id: 'messages', label: `💬 Chats${unreadCount > 0 ? ` (${unreadCount})` : ''}` },
+                    { id: 'askai', label: '🤖 Ask AI' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => switchTab(tab.id)}
+                      className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                        homeTab === tab.id
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/25'
+                          : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex md:hidden items-center gap-2 overflow-x-auto pb-1" data-no-swipe="true">
+                  <button
+                    type="button"
+                    onClick={() => switchTab('academics')}
+                    className={`filter-pill shrink-0 flex items-center gap-1.5 ${homeTab === 'academics' ? 'active' : ''}`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Academics</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('bundles')}
+                    className={`filter-pill shrink-0 flex items-center gap-1.5 ${homeTab === 'bundles' ? 'active' : ''}`}
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    <span>Bundles</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('lostfound')}
+                    className={`filter-pill shrink-0 flex items-center gap-1.5 ${homeTab === 'lostfound' ? 'active' : ''}`}
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>Lost &amp; Found</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMoreDrawerOpen(true)}
+                    className="filter-pill shrink-0 flex items-center gap-1.5"
+                  >
+                    <MoreHorizontal className="w-3.5 h-3.5" />
+                    <span>More</span>
+                  </button>
+                </div>
+
+                {SWIPE_TABS.includes(homeTab) && (
+                  <div className="flex md:hidden items-center justify-center gap-1.5 -mt-3">
+                    {SWIPE_TABS.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-label={`Switch to ${t}`}
+                        onClick={() => switchTab(t)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          homeTab === t ? 'w-5 bg-emerald-400' : 'w-1.5 bg-slate-600'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            <div key={isLoggedIn ? homeTab : 'guest'} className={`transition-opacity duration-200 tab-panel-anim-${tabAnimDir}`}>
             
             {isLoggedIn && homeTab === 'dashboard' && (
               <div className="bento-grid">
@@ -1232,45 +1409,172 @@ function App() {
                  </div>
                </section>
             )}
+            </div>
           </div>
         )}
 
-        {/* FIXED BOTTOM NAVIGATION BAR */}
         {isLoggedIn && (
-          <nav className="mobile-bottom-nav" style={{display: 'flex'}}>
-            <button className={`mobile-nav-item ${homeTab === 'dashboard' ? 'active' : ''}`} onClick={() => setHomeTab('dashboard')}>
-              <span className="mobile-nav-icon">📊</span>
-              <span>Dashboard</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'swap' ? 'active' : ''}`} onClick={() => setHomeTab('swap')}>
-              <span className="mobile-nav-icon">📦</span>
-              <span>Marketplace</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'sell' ? 'active' : ''}`} onClick={() => setHomeTab('sell')}>
-              <span className="mobile-nav-icon">➕</span>
-              <span>List Item</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'academics' ? 'active' : ''}`} onClick={() => setHomeTab('academics')}>
-              <span className="mobile-nav-icon">📚</span>
-              <span>Academics</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'bundles' ? 'active' : ''}`} onClick={() => setHomeTab('bundles')}>
-              <span className="mobile-nav-icon">📦</span>
-              <span>Bundles</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'lostfound' ? 'active' : ''}`} onClick={() => setHomeTab('lostfound')}>
-              <span className="mobile-nav-icon">🔍</span>
-              <span>Lost & Found</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'messages' ? 'active' : ''}`} onClick={() => setHomeTab('messages')}>
-              <span className="mobile-nav-icon">💬</span>
-              <span>Chats</span>
-            </button>
-            <button className={`mobile-nav-item ${homeTab === 'askai' ? 'active' : ''}`} onClick={() => setHomeTab('askai')}>
-              <span className="mobile-nav-icon">🤖</span>
-              <span>Ask AI</span>
-            </button>
+          <nav
+            aria-label="Primary Mobile Navigation"
+            className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-[#070b10]/92 backdrop-blur-2xl border-t border-white/10 shadow-[0_-10px_32px_rgba(0,0,0,0.65)]"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
+            <div className="h-16 flex items-center justify-around px-1">
+              <button
+                type="button"
+                onClick={() => switchTab('dashboard')}
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
+                  homeTab === 'dashboard' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Home className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                  Dashboard
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchTab('swap')}
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
+                  homeTab === 'swap' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <ShoppingBag className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                  Marketplace
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchTab('sell')}
+                className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full"
+              >
+                <span
+                  className={`flex items-center justify-center w-10 h-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/30 transition-transform active:scale-95 ${
+                    homeTab === 'sell' ? 'ring-2 ring-emerald-300/70' : ''
+                  }`}
+                >
+                  <Plus className="w-5 h-5 stroke-[2.5]" />
+                </span>
+                <span
+                  className={`text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full ${
+                    homeTab === 'sell' ? 'text-emerald-300' : 'text-slate-300'
+                  }`}
+                >
+                  List Item
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchTab('messages')}
+                className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
+                  homeTab === 'messages' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <div className="relative">
+                  <MessageCircle className="w-5 h-5 shrink-0" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                  Chats
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchTab('askai')}
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
+                  homeTab === 'askai' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Sparkles className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                  Ask AI
+                </span>
+              </button>
+            </div>
           </nav>
+        )}
+
+        {isLoggedIn && moreDrawerOpen && (
+          <div
+            className="fixed inset-0 z-[1100] md:hidden bg-black/70 backdrop-blur-sm flex items-end"
+            onClick={() => setMoreDrawerOpen(false)}
+          >
+            <div
+              className="w-full rounded-t-3xl border-t border-white/15 bg-[#0b1218] p-5 pb-8 space-y-3 shadow-2xl"
+              style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                <h3 className="text-base font-bold text-slate-100">Campus Utilities &amp; More</h3>
+                <button
+                  type="button"
+                  onClick={() => setMoreDrawerOpen(false)}
+                  className="p-1.5 rounded-full bg-white/5 text-slate-300 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => switchTab('academics')}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Academics</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchTab('bundles')}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <Package className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Bundles</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchTab('lostfound')}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <Search className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Lost &amp; Found</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreDrawerOpen(false); setHistoryModalOpen(true); }}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <History className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>History ({swapHistory.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreDrawerOpen(false); setProfileModalOpen(true); }}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <Settings className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Profile</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreDrawerOpen(false); setCurrentPage('about'); }}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                >
+                  <Info className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>About</span>
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* SWAP HISTORY MODAL */}

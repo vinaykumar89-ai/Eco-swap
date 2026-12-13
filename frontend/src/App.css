@@ -51,16 +51,22 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 92px;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
   background: transparent;
+}
+
+@media (min-width: 768px) {
+  .app-container {
+    padding-bottom: 32px;
+  }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 28px;
-  background: rgba(7, 11, 16, 0.82);
+  padding: 12px 16px;
+  background: rgba(7, 11, 16, 0.85);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border-bottom: 1px solid var(--border-light);
@@ -69,7 +75,14 @@ body {
   top: 0;
   z-index: 100;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 10px 14px;
+}
+
+@media (min-width: 768px) {
+  .header {
+    padding: 14px 28px;
+    gap: 16px;
+  }
 }
 
 .logo {
@@ -153,21 +166,22 @@ body {
 
 .nav {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .nav-link {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.12);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.15s;
+  white-space: nowrap;
 }
 
 .nav-link:hover, .nav-link.active {
@@ -739,6 +753,39 @@ body {
 .mobile-nav-item:hover { color: var(--text-dark); }
 .mobile-nav-item.active { color: var(--primary); transform: translateY(-1px); }
 .mobile-nav-icon { font-size: 20px; }
+
+@media (max-width: 640px) {
+  .bento-card, .card {
+    padding: 18px;
+  }
+  .search-wrapper {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+}
+
+.tab-panel-anim-next {
+  animation: tabSlideNext 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel-anim-prev {
+  animation: tabSlidePrev 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel-anim-fade {
+  animation: riftFadeUp 0.22s ease-out;
+}
+
+@keyframes tabSlideNext {
+  0% { opacity: 0.35; transform: translateX(22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes tabSlidePrev {
+  0% { opacity: 0.35; transform: translateX(-22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
 
 .footer {
   position: relative;
