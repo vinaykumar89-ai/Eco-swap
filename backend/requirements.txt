@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+google-genai
+websockets
+python-multipart
+scikit-learn
+numpy

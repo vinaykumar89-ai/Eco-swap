@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 node_modules
 dist
 build
@@ -9,3 +10,18 @@ build
 server/data
 server/uploads/*
 !server/uploads/.gitkeep
+=======
+﻿.env
+backend/.env
+backend/venv/
+backend/__pycache__/
+backend/*.db
+backend/*.log
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/*.pid
+*.Zone.Identifier
+eco-swap-new/
+/package-lock.json
+>>>>>>> b5d9cf333ab1e5a0011396f381038c75b40d3203
