@@ -438,7 +438,13 @@ body {
   font-size: 22px;
 }
 
-.stat-content h1 { font-size: 24px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark); }
+.stat-content h1,
+.stat-content .stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0 0 4px 0;
+  color: var(--text-dark);
+}
 .stat-content p { font-size: 13px; color: var(--text-muted); margin: 0; }
 
 .form-grid { display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; }

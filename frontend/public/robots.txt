@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eco-swap.vinaykumarhalburge89.workers.dev/sitemap.xml

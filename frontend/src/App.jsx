@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info } from 'lucide-react';
 import './App.css';
 import AskAI from "./pages/AskAI";
+import NotFound from "./pages/NotFound";
 import EscrowProgressBar from "./components/EscrowProgressBar";
 
 const VantaRiftBackdrop = lazy(() => import("./components/VantaRiftBackdrop"));
@@ -195,6 +196,48 @@ function App() {
   const [lfForm, setLfForm] = useState({ type: 'Lost', item: '', desc: '', loc: '' });
 
   const ws = useRef(null);
+
+  useEffect(() => {
+    const syncFromPath = () => {
+      const p = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (p === '/') {
+        setCurrentPage('home');
+      } else if (p === '/login') {
+        setCurrentPage('login');
+      } else if (p === '/about') {
+        setCurrentPage('about');
+      } else if (p === '/dashboard') {
+        setCurrentPage('home');
+        setHomeTab('dashboard');
+      } else if (p === '/marketplace' || p === '/swap') {
+        setCurrentPage('home');
+        setHomeTab('swap');
+      } else if (p === '/sell') {
+        setCurrentPage('home');
+        setHomeTab('sell');
+      } else if (p === '/academics') {
+        setCurrentPage('home');
+        setHomeTab('academics');
+      } else if (p === '/bundles') {
+        setCurrentPage('home');
+        setHomeTab('bundles');
+      } else if (p === '/lost-found') {
+        setCurrentPage('home');
+        setHomeTab('lostfound');
+      } else if (p === '/chats' || p === '/messages') {
+        setCurrentPage('home');
+        setHomeTab('messages');
+      } else if (p === '/ask-ai') {
+        setCurrentPage('home');
+        setHomeTab('askai');
+      } else {
+        setCurrentPage('notfound');
+      }
+    };
+    syncFromPath();
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
+  }, []);
 
   useEffect(() => { chatPeerRef.current = chatPeer; }, [chatPeer]);
 
@@ -947,7 +990,7 @@ function App() {
                   <img src="/banner.jpeg" alt="EcoSwap Overview Banner" style={{width: '100%', height: 'auto', maxHeight: '380px', objectFit: 'cover', display: 'block'}} />
                   <div className="buyback-banner" style={{margin: 0, borderRadius: 0}}>
                     <div>
-                      <h3>🎓 End of Semester Dorm Cleanout</h3>
+                      <h1 style={{fontSize: '22px', fontWeight: '800', margin: '0 0 6px 0', color: '#ffffff'}}>🎓 EcoSwap — End of Semester Dorm Cleanout</h1>
                       <p>Done with your semester exams? Freshmen at <strong>{user.college}</strong> are looking for your exact subject guides. Clear out your room and earn Eco-Credits instantly.</p>
                     </div>
                     <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap'}}>
@@ -959,7 +1002,7 @@ function App() {
                 <div className="bento-stat-card bento-span-1">
                   <div className="stat-icon-box">🌱</div>
                   <div className="stat-content">
-                    <h1>{user.stats?.co2_saved || 12.5}kg</h1>
+                    <div className="stat-value">{user.stats?.co2_saved || 12.5}kg</div>
                     <p>CO2 Prevented</p>
                   </div>
                 </div>
@@ -967,7 +1010,7 @@ function App() {
                 <div className="bento-stat-card bento-span-1">
                   <div className="stat-icon-box" style={{background: 'var(--accent-light)'}}>💳</div>
                   <div className="stat-content">
-                    <h1>₹{user.stats?.total_value || 450}</h1>
+                    <div className="stat-value">₹{user.stats?.total_value || 450}</div>
                     <p>Wealth Circulated</p>
                   </div>
                 </div>
@@ -975,7 +1018,7 @@ function App() {
                 <div className="bento-stat-card bento-span-1" style={{borderColor: 'rgba(245, 158, 11, 0.32)'}}>
                   <div className="stat-icon-box" style={{background: 'var(--accent-light)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--accent)'}}>🔥</div>
                   <div className="stat-content">
-                    <h1 style={{color: 'var(--accent)'}}>4 Days</h1>
+                    <div className="stat-value" style={{color: 'var(--accent)'}}>4 Days</div>
                     <p style={{color: 'var(--accent)'}}>Sustainability Streak</p>
                   </div>
                 </div>
@@ -1402,8 +1445,8 @@ function App() {
             
             {!isLoggedIn && (
                <section className="hero-banner" style={{padding: '60px 0'}}>
-                 <h1 style={{fontSize: '48px', fontWeight: '800'}}>EcoSwap: Multi-Campus Marketplace</h1>
-                 <p style={{fontSize: '18px', color: 'var(--text-muted)', marginTop: '12px'}}>Connect and trade exclusively with students on your college campus.</p>
+                 <h1 style={{fontSize: '48px', fontWeight: '800'}}>EcoSwap — Multi-Campus &amp; Peer-to-Peer Marketplace</h1>
+                 <p style={{fontSize: '18px', color: 'var(--text-muted)', marginTop: '12px'}}>Swap textbooks, lab gear, electronics, clothes, and everyday items across campus with Eco-Credits &amp; OTP verification.</p>
                  <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '36px' }}>
                    <button className="submit-btn" style={{width: 'auto', padding: '16px 36px', borderRadius: '9999px'}} onClick={() => setCurrentPage('login')}>Student Login</button>
                  </div>
@@ -1742,7 +1785,7 @@ function App() {
 
         {currentPage === 'about' && (
           <div className="card" style={{ textAlign: 'center', padding: '64px 32px', maxWidth: '800px', margin: '0 auto' }}>
-            <h2 style={{fontSize: '32px', marginBottom: '16px'}}>About EcoSwap</h2>
+            <h1 style={{fontSize: '32px', marginBottom: '16px', fontWeight: '800'}}>About EcoSwap</h1>
             <p style={{ fontSize: '16px', color: 'var(--text-muted)', lineHeight: '1.7', marginBottom: '24px' }}>
               Eco Swap is a multi-campus circular economy platform that connects students based on their specific college campus, 
               course, and semester curriculum, providing automated semester book bundling, ghost-listing 30-day expiration protection, and zero-cash peer exchanges.
@@ -1767,9 +1810,22 @@ function App() {
           </div>
         )}
 
+        {currentPage === 'notfound' && (
+          <NotFound
+            isLoggedIn={isLoggedIn}
+            onNavigate={(page, tab, path) => {
+              if (path && window.location.pathname !== path) {
+                window.history.pushState({}, '', path);
+              }
+              setCurrentPage(page);
+              if (tab) setHomeTab(tab);
+            }}
+          />
+        )}
+
         {currentPage === 'login' && (
           <div className="card" style={{ maxWidth: '480px', margin: '0 auto' }}>
-            <h2 style={{textAlign: 'center', marginBottom: '8px'}}>{authMode === 'login' ? 'Student Portal' : 'Register Account'}</h2>
+            <h1 style={{textAlign: 'center', marginBottom: '8px', fontSize: '24px', fontWeight: '800'}}>{authMode === 'login' ? 'EcoSwap Student Portal' : 'Register EcoSwap Account'}</h1>
             <p style={{textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', marginBottom: '24px'}}>Multi-Campus Network</p>
 
             <form onSubmit={handleAuthSubmit} className="form-grid" style={{marginTop: 0}}>
