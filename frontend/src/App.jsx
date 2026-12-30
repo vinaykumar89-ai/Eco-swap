@@ -4,6 +4,7 @@ import './App.css';
 import AskAI from "./pages/AskAI";
 import NotFound from "./pages/NotFound";
 import EscrowProgressBar from "./components/EscrowProgressBar";
+import MiniProjectPosterModal from "./components/MiniProjectPosterModal";
 
 const VantaRiftBackdrop = lazy(() => import("./components/VantaRiftBackdrop"));
 
@@ -181,6 +182,7 @@ function App() {
   const accountMenuRef = useRef(null);
   const [showScanner, setShowScanner] = useState(false);
   const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
+  const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [tabAnimDir, setTabAnimDir] = useState('fade');
   const touchStartRef = useRef({ x: 0, y: 0, ignored: true });
   const touchCurrentRef = useRef({ x: 0, y: 0 });
@@ -707,6 +709,7 @@ function App() {
     historyModalOpen ||
     profileModalOpen ||
     moreDrawerOpen ||
+    posterModalOpen ||
     showScanner;
 
   const handleContentTouchStart = (e) => {
@@ -1805,7 +1808,15 @@ function App() {
               <h3 style={{fontSize: '14px', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '12px', letterSpacing: '1px'}}>Project Details</h3>
               <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Developer:</strong> Vinaykumar</p>
               <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Institution:</strong> GNDEC Bidar</p>
-              <p style={{fontSize: '14px'}}><strong>Tech Stack:</strong> React, FastAPI, SQLite, Google GenAI (Gemini)</p>
+              <p style={{fontSize: '14px', marginBottom: '16px'}}><strong>Tech Stack:</strong> React, FastAPI, SQLite, Google GenAI (Gemini)</p>
+              <button
+                type="button"
+                onClick={() => setPosterModalOpen(true)}
+                className="submit-btn btn-outline"
+                style={{ width: 'auto', padding: '8px 18px', fontSize: '13px' }}
+              >
+                🖼️ Project Poster
+              </button>
             </div>
           </div>
         )}
@@ -1922,8 +1933,22 @@ function App() {
 
       <footer className="footer">
         <p>Copyright © 2026 Eco Swap Marketplace. All rights reserved.</p>
-        <p style={{ marginTop: '8px', fontWeight: '600', color: 'var(--text-charcoal)' }}>Built by Vinaykumar | GNDEC Bidar</p>
+        <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: '600', color: 'var(--text-charcoal)' }}>Built by Vinaykumar | GNDEC Bidar</span>
+          <button
+            type="button"
+            onClick={() => setPosterModalOpen(true)}
+            className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-4 bg-transparent border-0 cursor-pointer"
+          >
+            Project Poster
+          </button>
+        </div>
       </footer>
+
+      <MiniProjectPosterModal
+        isOpen={posterModalOpen}
+        onClose={() => setPosterModalOpen(false)}
+      />
     </div>
   );
 }

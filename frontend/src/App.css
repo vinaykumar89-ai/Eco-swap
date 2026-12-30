@@ -805,3 +805,51 @@ body {
   backdrop-filter: blur(18px);
   margin-top: auto;
 }
+
+@media print {
+  @page {
+    size: A3 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #0b1416 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .poster-modal-overlay {
+    position: static !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  .poster-modal-toolbar {
+    display: none !important;
+  }
+
+  #printable-mini-project-poster,
+  #printable-mini-project-poster * {
+    visibility: visible !important;
+  }
+
+  #printable-mini-project-poster {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+}
