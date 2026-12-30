@@ -7,18 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        ground: '#EFEFEE',
-        stage: '#E4E4E2',
-        ink: '#0D0D0F',
-        ink2: '#43444A',
-        mutedInk: '#6E6F76',
-        signal: '#2F5BFF',
-        signalDark: '#7C97FF',
+        studioBg: '#0a0a0f',
+        studioCard: '#14141d',
+        skyAccent: '#0ea5e9',
+        violetAccent: '#8B5CF6',
       },
       fontFamily: {
-        archivo: ['Archivo', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'monospace'],
-        sans: ['Archivo', 'sans-serif'],
+        cabinet: ['Cabinet Grotesk', 'Syne', 'Plus Jakarta Sans', 'sans-serif'],
+        satoshi: ['Satoshi', 'Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        sans: ['Satoshi', 'Plus Jakarta Sans', 'Inter', 'sans-serif'],
       },
     },
   },

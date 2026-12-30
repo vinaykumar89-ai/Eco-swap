@@ -182,15 +182,9 @@ function App() {
   const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
   const [posterModalOpen, setPosterModalOpen] = useState(true);
   const [tabAnimDir, setTabAnimDir] = useState('fade');
-  const [heroScrollShift, setHeroScrollShift] = useState(0);
-  const [counterProgress, setCounterProgress] = useState(0);
-  const [navOnDark, setNavOnDark] = useState(false);
-  const [fieldVariant, setFieldVariant] = useState('light');
+  const [studioPreviewTab, setStudioPreviewTab] = useState('marketplace');
   const [publicFeed, setPublicFeed] = useState([]);
   const [publicLfFeed, setPublicLfFeed] = useState([]);
-  const heroRef = useRef(null);
-  const proofRef = useRef(null);
-  const counterRef = useRef(null);
   const touchStartRef = useRef({ x: 0, y: 0, ignored: true });
   const touchCurrentRef = useRef({ x: 0, y: 0 });
   
@@ -269,64 +263,27 @@ function App() {
       document.documentElement.classList.add('js');
     }
 
-    let rafId = null;
-    const updateOnScroll = () => {
-      rafId = null;
-
-      if (heroRef.current && !prefersReduced) {
-        const rect = heroRef.current.getBoundingClientRect();
-        const progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
-        setHeroScrollShift(progress * 26);
-      }
-
-      if (proofRef.current) {
-        const pRect = proofRef.current.getBoundingClientRect();
-        setNavOnDark(pRect.top <= 64 && pRect.bottom > 64);
-      } else {
-        setNavOnDark(false);
-      }
-
-      if (counterRef.current) {
-        const cRect = counterRef.current.getBoundingClientRect();
-        const travel = Math.max(1, counterRef.current.offsetHeight - window.innerHeight);
-        const cp = Math.min(1, Math.max(0, -cRect.top / travel));
-        setCounterProgress(prefersReduced ? 0.5 : cp);
-      }
-    };
-
-    const onScroll = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(updateOnScroll);
-    };
-
-    updateOnScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    const revealTargets = Array.from(document.querySelectorAll('.reveal'));
+    const revealTargets = Array.from(document.querySelectorAll('.reveal-up'));
     let observer = null;
     if (!prefersReduced && 'IntersectionObserver' in window) {
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              entry.target.classList.add('in');
+              entry.target.classList.add('is-visible');
               observer.unobserve(entry.target);
             }
           });
         },
-        { rootMargin: '0px 0px -12% 0px', threshold: 0.08 }
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
       );
       revealTargets.forEach((el) => observer.observe(el));
     } else {
-      revealTargets.forEach((el) => el.classList.add('in'));
+      revealTargets.forEach((el) => el.classList.add('is-visible'));
     }
 
     return () => {
       document.documentElement.classList.remove('js');
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (observer) observer.disconnect();
     };
   }, [currentPage, isLoggedIn]);
@@ -896,104 +853,66 @@ function App() {
 
   const liveListingsSource = isLoggedIn && swapFeed.length > 0 ? swapFeed : publicFeed;
   const liveLfSource = isLoggedIn && lfFeed.length > 0 ? lfFeed : publicLfFeed;
-
-  const generateSineTracePoints = (amplitudeA, amplitudeB, baseLineY) => {
-    const pts = [];
-    const totalPts = 64;
-    for (let i = 0; i <= totalPts; i += 1) {
-      const t = i / totalPts;
-      const x = (t * 620 + 10).toFixed(1);
-      const y = (
-        baseLineY +
-        Math.sin(t * Math.PI * 3.1) * amplitudeA +
-        Math.sin(t * Math.PI * 6.7 + 0.9) * amplitudeB +
-        Math.cos(t * Math.PI * 1.8) * (amplitudeA * 0.45)
-      ).toFixed(1);
-      pts.push(`${x},${y}`);
-    }
-    return pts.join(' ');
-  };
-
-  const unguidedTracePoints = generateSineTracePoints(46, 22, 160);
-  const calibratedTracePoints = generateSineTracePoints(4, 2, 160);
-
-  const FIELD_VARIANTS = {
-    light: {
-      id: 'light',
-      label: '01 / ON-CAMPUS',
-      ground: '#EFEFEE',
-      ink: '#0D0D0F',
-      accent: '#2F5BFF',
-      code: 'GNDEC BIDAR',
-      scope: 'Textbooks, VTU Notes & Lab Instruments',
-      window: '24H OTP ESCROW',
-    },
-    stage: {
-      id: 'stage',
-      label: '02 / CURRICULUM',
-      ground: '#E4E4E2',
-      ink: '#0D0D0F',
-      accent: '#2F5BFF',
-      code: 'BCS501–515D',
-      scope: 'Semester Book Bundles & Study Guides',
-      window: '30-DAY AUTO-EXPIRY',
-    },
-    dark: {
-      id: 'dark',
-      label: '03 / OFF-CAMPUS',
-      ground: '#0D0D0F',
-      ink: '#EFEFEE',
-      accent: '#7C97FF',
-      code: 'CITY NETWORK',
-      scope: 'Electronics, Batteries, Power Banks & Apparel',
-      window: 'ML FAIR VALUE',
-    },
-  };
-
-  const activeField = FIELD_VARIANTS[fieldVariant];
   const vtuSubjects = VTU_CURRICULUM['Computer Science & Engineering (CSE)'][5];
-  const counterStages = ['01 / APPRAISE', '02 / PROPOSE', '03 / ESCROW LOCK', '04 / OTP VERIFY'];
-  const activeCounterStageIdx = Math.min(3, Math.floor(counterProgress * 3.99));
 
   return (
     <div className="app-container">
-      <header className={`tech-navbar ${navOnDark ? 'is-dark' : ''}`}>
+      {/* 3-Layer Non-Blocking AI Studio Background */}
+      <svg className="studio-noise-layer" aria-hidden="true">
+        <filter id="studioNoise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#studioNoise)" />
+      </svg>
+      <div className="studio-grid-layer" aria-hidden="true" />
+      <div className="studio-mesh-layer" aria-hidden="true">
+        <div className="studio-mesh-violet" />
+        <div className="studio-mesh-sky" />
+      </div>
+
+      <header className="studio-navbar">
         <div className="max-w-[1440px] mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
           <button
             type="button"
-            className="tech-brand shrink-0"
+            className="flex items-center gap-3 bg-transparent border-0 p-0 cursor-pointer shrink-0 group"
             onClick={() => {
               if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
               setCurrentPage('home');
               setHomeTab('dashboard');
             }}
           >
-            ECOSWAP<span style={{ color: navOnDark ? '#7C97FF' : '#2F5BFF' }}>.</span>
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#8B5CF6] flex items-center justify-center text-white font-display-cabinet text-sm shadow-[0_0_20px_rgba(14,165,233,0.35)]">
+              ES
+            </span>
+            <span className="font-display-cabinet text-lg tracking-[-0.03em] text-white uppercase">
+              EcoSwap
+            </span>
+            <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" aria-hidden="true" />
           </button>
 
-          <div className="flex items-center gap-5 shrink-0">
-            <nav className="hidden lg:flex items-center gap-5 whitespace-nowrap" aria-label="Primary Navigation">
-              {navTabs.map((tab) => {
-                const isActive = currentPage === 'home' && isLoggedIn && homeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handlePrimaryNav(tab.id)}
-                    className={`tech-nav-link ${isActive ? 'active' : ''}`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
+          <nav className="hidden lg:flex items-center gap-6 whitespace-nowrap" aria-label="Primary Navigation">
+            {navTabs.map((tab) => {
+              const isActive = currentPage === 'home' && isLoggedIn && homeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handlePrimaryNav(tab.id)}
+                  className={`studio-nav-link ${isActive ? 'active' : ''}`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
 
+          <div className="flex items-center gap-4 shrink-0">
             {isLoggedIn ? (
               <>
                 <button
                   type="button"
                   onClick={() => switchTab('sell')}
-                  className="pill-btn hidden sm:inline-flex"
+                  className="studio-gradient-btn !py-2 !px-4 !text-xs hidden sm:inline-flex"
                 >
                   List Item
                 </button>
@@ -1008,16 +927,28 @@ function App() {
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
-                  setCurrentPage('login');
-                }}
-                className="pill-btn"
-              >
-                Log In
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
+                    setCurrentPage('about');
+                  }}
+                  className="studio-nav-link hidden sm:inline-block"
+                >
+                  About
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                    setCurrentPage('login');
+                  }}
+                  className="studio-gradient-btn !py-2.5 !px-5 !text-xs"
+                >
+                  Log In
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -1065,28 +996,28 @@ function App() {
       )}
 
       {tradeSuccessPopup && (
-        <div style={{position: 'fixed', top: '80px', left: '50%', transform: 'translateX(-50%)', background: '#0D0D0F', color: '#EFEFEE', padding: '12px 22px', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid #0D0D0F'}}>
-          <span style={{width: '7px', height: '7px', borderRadius: '50%', background: '#7C97FF'}} />
+        <div style={{position: 'fixed', top: '92px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(20, 20, 29, 0.94)', backdropFilter: 'blur(14px)', color: '#FFFFFF', padding: '12px 22px', borderRadius: '9999px', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid rgba(14, 165, 233, 0.35)', boxShadow: '0 0 25px rgba(139, 92, 246, 0.25)'}}>
+          <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" />
           <div>
-            <strong className="font-mono-tech" style={{ color: '#EFEFEE' }}>Escrow Offer Proposed</strong>
-            <p style={{fontSize: '12px', color: 'rgba(239,239,238,0.75)', margin: 0}}>Check your chat inbox to manage the meetup slot and deal approval.</p>
+            <strong className="studio-mono-label text-[#0ea5e9]">Escrow Offer Proposed</strong>
+            <p style={{fontSize: '12px', color: '#9CA3AF', margin: 0}}>Check your chat inbox to manage the meetup slot and deal approval.</p>
           </div>
         </div>
       )}
 
       {showScanner && (
-        <div style={{position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.9)', backdropFilter: 'blur(8px)', zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-          <div style={{width: '300px', height: '200px', border: '1px dashed rgba(239, 239, 238, 0.45)', position: 'relative', overflow: 'hidden', marginBottom: '24px'}}>
-            <div style={{width: '100%', height: '2px', background: '#7C97FF', position: 'absolute', animation: 'scan 2s linear infinite'}}></div>
+        <div style={{position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.9)', backdropFilter: 'blur(12px)', zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+          <div style={{width: '300px', height: '200px', borderRadius: '1.5rem', border: '1px dashed rgba(14, 165, 233, 0.6)', position: 'relative', overflow: 'hidden', marginBottom: '24px', background: 'rgba(20, 20, 29, 0.6)'}}>
+            <div style={{width: '100%', height: '2px', background: 'linear-gradient(90deg, #0ea5e9, #8B5CF6)', position: 'absolute', animation: 'scan 2s linear infinite'}}></div>
             <style>{`@keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }`}</style>
           </div>
-          <p className="font-mono-tech text-[#EFEFEE]">Scanning Textbook Barcode...</p>
-          <button className="pill-btn pill-btn-outline text-[#EFEFEE]" style={{marginTop: '20px'}} onClick={() => setShowScanner(false)}>Cancel</button>
+          <p className="studio-mono-label text-[#0ea5e9]">Scanning Textbook Barcode...</p>
+          <button type="button" className="studio-glass-btn" style={{marginTop: '20px'}} onClick={() => setShowScanner(false)}>Cancel</button>
         </div>
       )}
 
       <main
-        className={isLoggedIn || currentPage !== 'home' ? 'content pt-20 md:pt-24 px-5 sm:px-8 pb-24 md:pb-16' : 'content pb-20 md:pb-0'}
+        className={isLoggedIn || currentPage !== 'home' ? 'relative z-10 content pt-28 md:pt-32 px-5 sm:px-8 pb-24 md:pb-16' : 'relative z-10 content pb-20 md:pb-0'}
         onTouchStart={handleContentTouchStart}
         onTouchMove={handleContentTouchMove}
         onTouchEnd={handleContentTouchEnd}
@@ -1095,7 +1026,7 @@ function App() {
           <div className={isLoggedIn ? 'home-layout' : 'w-full'}>
             {isLoggedIn && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[rgba(13,13,15,0.12)]" data-no-swipe="true">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10" data-no-swipe="true">
                   <div className="search-wrapper">
                     <span className="search-icon">🔍</span>
                     <input
@@ -1111,7 +1042,7 @@ function App() {
                         {filteredSuggestions.map((sug, idx) => (
                           <div key={idx} className="autocomplete-item" onClick={() => { setSearchQuery(sug); setShowSuggestions(false); setCurrentPage('home'); setHomeTab('swap'); }}>
                             <span>{sug}</span>
-                            <span style={{ fontSize: '10px', color: 'var(--muted)' }}>Syllabus Match</span>
+                            <span className="studio-mono-label text-[#0ea5e9]">Syllabus Match</span>
                           </div>
                         ))}
                       </div>
@@ -1178,7 +1109,7 @@ function App() {
                         className="h-1 rounded-full transition-all"
                         style={{
                           width: homeTab === t ? '20px' : '6px',
-                          backgroundColor: homeTab === t ? '#2F5BFF' : 'rgba(13, 13, 15, 0.22)',
+                          background: homeTab === t ? 'linear-gradient(90deg, #0ea5e9, #8B5CF6)' : 'rgba(255, 255, 255, 0.22)',
                         }}
                       />
                     ))}
@@ -1191,56 +1122,56 @@ function App() {
             
             {isLoggedIn && homeTab === 'dashboard' && (
               <div className="space-y-8">
-                <section className="border border-[#0D0D0F]/15 bg-[#E4E4E2]">
+                <section className="studio-feature-card !p-0 overflow-hidden">
                   <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-                    <div className="lg:col-span-7 p-6 sm:p-10 space-y-4">
-                      <span className="font-mono-tech text-[#2F5BFF] inline-flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#2F5BFF]" />
+                    <div className="lg:col-span-7 p-6 sm:p-10 space-y-5">
+                      <span className="studio-mono-label text-[#0ea5e9] inline-flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" />
                         {user.college}
                       </span>
-                      <h1 className="font-archivo font-black text-3xl sm:text-5xl text-[#0D0D0F] tracking-[-0.04em] m-0 leading-[0.94] uppercase">
-                        End of Semester Campus Exchange
+                      <h1 className="font-display-cabinet text-3xl sm:text-5xl text-white m-0 leading-[0.94] uppercase">
+                        End of Semester <span className="shimmer-headline">Campus Exchange</span>
                       </h1>
-                      <p className="text-sm sm:text-base text-[#43444A] max-w-xl m-0 leading-relaxed">
-                        List textbooks, lab instruments, electronics, or bundles directly to peers at <strong className="text-[#0D0D0F] font-bold">{user.college}</strong> with 24-hour OTP escrow verification.
+                      <p className="text-sm sm:text-base text-gray-300 max-w-xl m-0 leading-relaxed">
+                        List textbooks, lab instruments, electronics, or bundles directly to peers at <strong className="text-white font-bold">{user.college}</strong> with 24-hour OTP escrow verification.
                       </p>
                       <div className="flex flex-wrap gap-3 pt-2">
-                        <button type="button" className="pill-btn" onClick={() => setHomeTab('sell')}>List Items Now</button>
-                        <button type="button" className="pill-btn pill-btn-outline" onClick={() => setHomeTab('swap')}>Browse Marketplace</button>
+                        <button type="button" className="studio-gradient-btn" onClick={() => setHomeTab('sell')}>List Items Now</button>
+                        <button type="button" className="studio-glass-btn" onClick={() => setHomeTab('swap')}>Browse Marketplace</button>
                       </div>
                     </div>
-                    <div className="lg:col-span-5 h-56 lg:h-full border-t lg:border-t-0 lg:border-l border-[#0D0D0F]/15">
+                    <div className="lg:col-span-5 h-56 lg:h-full border-t lg:border-t-0 lg:border-l border-white/10">
                       <img src="/banner.jpeg" alt="EcoSwap Overview Banner" className="w-full h-full object-cover block" />
                     </div>
                   </div>
                 </section>
 
-                <section className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-[#0D0D0F]/15 divide-y md:divide-y-0 md:divide-x divide-[#0D0D0F]/15">
+                <section className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10">
                   <div className="py-6 md:pr-6 flex items-baseline justify-between gap-4">
-                    <span className="font-mono-tech text-[#6E6F76]">CO2 Prevented</span>
-                    <span className="font-archivo font-black text-3xl text-[#0D0D0F] tabular-nums">{user.stats?.co2_saved || 12.5}kg</span>
+                    <span className="studio-mono-label text-gray-400">CO2 Prevented</span>
+                    <span className="font-display-cabinet text-3xl text-white tabular-nums">{user.stats?.co2_saved || 12.5}kg</span>
                   </div>
                   <div className="py-6 md:px-6 flex items-baseline justify-between gap-4">
-                    <span className="font-mono-tech text-[#6E6F76]">Wealth Circulated</span>
-                    <span className="font-archivo font-black text-3xl text-[#0D0D0F] tabular-nums">₹{user.stats?.total_value || 450}</span>
+                    <span className="studio-mono-label text-gray-400">Wealth Circulated</span>
+                    <span className="font-display-cabinet text-3xl text-white tabular-nums">₹{user.stats?.total_value || 450}</span>
                   </div>
                   <div className="py-6 md:pl-6 flex items-baseline justify-between gap-4">
-                    <span className="font-mono-tech text-[#2F5BFF]">Active Listings</span>
-                    <span className="font-archivo font-black text-3xl text-[#0D0D0F] tabular-nums">{swapFeed.length}</span>
+                    <span className="studio-mono-label text-[#0ea5e9]">Active Listings</span>
+                    <span className="font-display-cabinet text-3xl text-white tabular-nums">{swapFeed.length}</span>
                   </div>
                 </section>
 
                 {leaderboard.length > 0 && (
-                  <section className="border-t border-b border-[#0D0D0F]/15">
-                    <div className="py-4 border-b border-[#0D0D0F]/15 flex items-center justify-between">
-                      <h3 className="font-archivo font-extrabold text-lg text-[#0D0D0F] m-0 uppercase">Campus Hostel Leaderboard</h3>
-                      <span className="font-mono-tech text-[#2F5BFF]">Verified Totals</span>
+                  <section className="card">
+                    <div className="pb-4 border-b border-white/10 flex items-center justify-between">
+                      <h3 className="font-display-cabinet text-xl text-white m-0 uppercase">Campus Hostel Leaderboard</h3>
+                      <span className="studio-mono-label text-[#0ea5e9]">Verified Totals</span>
                     </div>
-                    <div className="divide-y divide-[#0D0D0F]/12">
+                    <div className="divide-y divide-white/10">
                       {leaderboard.map((lb, idx) => (
                         <div key={idx} className="flex justify-between items-center py-4">
-                          <strong className="text-sm font-bold text-[#0D0D0F]">{String(idx + 1).padStart(2, '0')} · {lb.hostel}</strong>
-                          <span className="font-mono-tech text-[#43444A]">{lb.items} items recycled</span>
+                          <strong className="text-sm font-bold text-white">{String(idx + 1).padStart(2, '0')} · {lb.hostel}</strong>
+                          <span className="studio-mono-label text-gray-400">{lb.items} items recycled</span>
                         </div>
                       ))}
                     </div>
@@ -1248,10 +1179,10 @@ function App() {
                 )}
 
                 {mySwaps.length > 0 && (
-                  <section className="border border-[#0D0D0F]/15 bg-[#E4E4E2] p-6 space-y-4">
-                    <div className="flex items-center justify-between pb-3 border-b border-[#0D0D0F]/15">
-                      <h3 className="font-archivo font-extrabold text-lg text-[#0D0D0F] m-0 uppercase">Active Escrow Swap Proposals</h3>
-                      <span className="font-mono-tech text-[#2F5BFF]">{mySwaps.length} Active</span>
+                  <section className="card space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <h3 className="font-display-cabinet text-xl text-white m-0 uppercase">Active Escrow Swap Proposals</h3>
+                      <span className="studio-mono-label text-[#0ea5e9]">{mySwaps.length} Active</span>
                     </div>
                     <div className="space-y-3">
                       {mySwaps.map((sw, i) => {
@@ -1259,24 +1190,24 @@ function App() {
                         const isRecipient = sw.owner_id === user.user_id;
                         const isPending = (sw.status || '').toLowerCase() === 'pending';
                         return (
-                          <div key={sw.id || i} className="flex flex-wrap justify-between items-center gap-4 p-4 bg-[#EFEFEE] border border-[#0D0D0F]/15">
+                          <div key={sw.id || i} className="flex flex-wrap justify-between items-center gap-4 p-4 rounded-2xl bg-[#0a0a0f]/75 border border-white/10">
                             <div>
-                              <strong className="text-[#0D0D0F] font-bold">{sw.item}</strong>
-                              <span className="ml-2.5 font-mono-tech" style={{ color: isRecipient ? '#2F5BFF' : '#43444A' }}>
+                              <strong className="text-white font-bold">{sw.item}</strong>
+                              <span className="ml-2.5 studio-mono-label" style={{ color: isRecipient ? '#0ea5e9' : '#9CA3AF' }}>
                                 • {isRecipient ? 'Incoming Offer' : 'Sent Offer'}
                               </span>
-                              <p className="text-xs text-[#43444A] mt-1 mb-0">Peer: {sw.peer} • Meetup: {sw.meetup} ({sw.meetup_time})</p>
+                              <p className="text-xs text-gray-400 mt-1 mb-0">Peer: {sw.peer} • Meetup: {sw.meetup} ({sw.meetup_time})</p>
                               <EscrowProgressBar status={sw.status} />
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="badge-condition">{sw.status}</span>
                               {isPending && isRecipient && (
                                 <>
-                                  <button type="button" className="pill-btn !py-2 !px-4" onClick={() => openTermsModal(sw)}>Accept</button>
-                                  <button type="button" className="pill-btn pill-btn-outline !py-2 !px-4" onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject</button>
+                                  <button type="button" className="studio-gradient-btn !py-2 !px-4 !text-xs" onClick={() => openTermsModal(sw)}>Accept</button>
+                                  <button type="button" className="studio-glass-btn !py-2 !px-4 !text-xs" onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject</button>
                                 </>
                               )}
-                              <button type="button" className="pill-btn pill-btn-outline !py-2 !px-4" onClick={() => openChat(peerId, sw.peer)}>Open in Chat</button>
+                              <button type="button" className="studio-glass-btn !py-2 !px-4 !text-xs" onClick={() => openChat(peerId, sw.peer)}>Open in Chat</button>
                             </div>
                           </div>
                         );
@@ -1292,28 +1223,28 @@ function App() {
               <div className="card">
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px'}}>
                   <div>
-                    <h2 className="font-archivo font-extrabold text-2xl text-[#0D0D0F] uppercase">Official Academic Curriculum &amp; Syllabus</h2>
-                    <p style={{color: 'var(--ink-2)', fontSize: '14px', marginTop: '4px'}}>Displaying subjects and reference textbooks for <strong>{user.course} - Semester {user.semester}</strong></p>
+                    <h2 className="font-display-cabinet text-2xl text-white uppercase">Official Academic Curriculum &amp; Syllabus</h2>
+                    <p style={{color: '#9CA3AF', fontSize: '14px', marginTop: '4px'}}>Displaying subjects and reference textbooks for <strong style={{color: '#FFFFFF'}}>{user.course} - Semester {user.semester}</strong></p>
                   </div>
-                  <button className="pill-btn" onClick={() => setProfileModalOpen(true)}>Update Semester / Branch</button>
+                  <button type="button" className="studio-gradient-btn" onClick={() => setProfileModalOpen(true)}>Update Semester / Branch</button>
                 </div>
 
-                <div style={{borderTop: '1px solid var(--hairline)'}}>
+                <div style={{borderTop: '1px solid rgba(255, 255, 255, 0.1)'}}>
                   {VTU_CURRICULUM[user.course]?.[user.semester] ? (
                     VTU_CURRICULUM[user.course][user.semester].map((sub, i) => (
-                      <div key={i} style={{padding: '18px 0', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px'}}>
+                      <div key={i} style={{padding: '18px 0', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px'}}>
                         <div>
-                          <span className="font-mono-tech text-[#2F5BFF]">{sub.code}</span>
-                          <h3 style={{fontSize: '18px', margin: '6px 0 4px 0', color: '#0D0D0F', fontWeight: '700'}}>{sub.name}</h3>
-                          <p style={{fontSize: '13px', color: 'var(--ink-2)', margin: 0}}><strong>Recommended Books:</strong> {sub.books.join(' • ')}</p>
+                          <span className="studio-mono-label text-[#0ea5e9]">{sub.code}</span>
+                          <h3 style={{fontSize: '18px', margin: '6px 0 4px 0', color: '#FFFFFF', fontWeight: '700'}}>{sub.name}</h3>
+                          <p style={{fontSize: '13px', color: '#9CA3AF', margin: 0}}><strong style={{color: '#E5E7EB'}}>Recommended Books:</strong> {sub.books.join(' • ')}</p>
                         </div>
-                        <button className="pill-btn pill-btn-outline" onClick={() => { setSearchQuery(sub.code); setHomeTab('swap'); }}>Find in Marketplace</button>
+                        <button type="button" className="studio-glass-btn" onClick={() => { setSearchQuery(sub.code); setHomeTab('swap'); }}>Find in Marketplace</button>
                       </div>
                     ))
                   ) : (
                     <div className="empty-state" style={{padding: '40px'}}>
                       <h3>Curriculum details loading for Semester {user.semester}</h3>
-                      <p style={{color: 'var(--ink-2)'}}>Use the search bar above or check back as university syllabi expand.</p>
+                      <p style={{color: '#9CA3AF'}}>Use the search bar above or check back as university syllabi expand.</p>
                     </div>
                   )}
                 </div>
@@ -1322,17 +1253,17 @@ function App() {
 
             {isLoggedIn && homeTab === 'sell' && (
               <div className="card">
-                <h2 className="font-archivo font-extrabold text-2xl text-[#0D0D0F] uppercase">Appraise &amp; List Campus Study Material</h2>
+                <h2 className="font-display-cabinet text-2xl text-white uppercase">Appraise &amp; List Campus Study Material</h2>
                 <form onSubmit={handleAppraiseSubmit} className="form-grid">
                   <div className="input-group">
                     <label>Listing Strategy *</label>
                     <select value={listingType} onChange={(e) => setListingType(e.target.value)} className="select-input">{LISTING_TYPES.map(t => <option key={t}>{t}</option>)}</select>
                   </div>
-                  <div className="input-group" style={{ background: '#E4E4E2', padding: '16px', border: '1px solid var(--hairline)' }}>
-                    <label style={{color: '#2F5BFF'}}>Direct ISBN Barcode Scanner</label>
+                  <div className="input-group" style={{ background: 'rgba(10, 10, 15, 0.72)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                    <label style={{color: '#0ea5e9'}}>Direct ISBN Barcode Scanner</label>
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                       <input type="text" placeholder="Or type ISBN manually" value={isbn} onChange={(e) => setIsbn(e.target.value)} className="text-input" />
-                      <button type="button" onClick={startScanner} className="pill-btn">Scan Barcode</button>
+                      <button type="button" onClick={startScanner} className="studio-gradient-btn !py-2.5 !px-4 !text-xs">Scan Barcode</button>
                     </div>
                   </div>
                   <div className="input-group"><label>Main Category</label><select value={category} onChange={(e) => { setCategory(e.target.value); setSubCategory(Object.keys(CATEGORY_DATA[e.target.value])[0]); }} className="select-input">{Object.keys(CATEGORY_DATA).map(cat => <option key={cat}>{cat}</option>)}</select></div>
@@ -1369,9 +1300,9 @@ function App() {
                 </form>
 
                 {result && (
-                  <div style={{ marginTop: '28px', padding: '24px', background: '#E4E4E2', border: '1px solid var(--ink)' }}>
+                  <div style={{ marginTop: '28px', padding: '24px', borderRadius: '20px', background: 'rgba(10, 10, 15, 0.78)', border: '1px solid rgba(14, 165, 233, 0.35)' }}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px'}}>
-                      <h3 className="font-mono-tech" style={{color: '#2F5BFF', marginBottom: '4px'}}>Appraisal Complete</h3>
+                      <h3 className="studio-mono-label" style={{color: '#0ea5e9', marginBottom: '4px'}}>Appraisal Complete</h3>
                       <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
                         <span className="badge-condition">{result.condition || strictCondition}</span>
                         {result.pricing_source && (
@@ -1381,21 +1312,21 @@ function App() {
                         )}
                       </div>
                     </div>
-                    <p style={{fontSize: '18px', fontWeight: '700', marginTop: '6px'}}>{result.make_and_model}</p>
-                    <h4 style={{fontFamily: "'Archivo', sans-serif", fontSize: '32px', fontWeight: '900', margin: '12px 0 4px 0', color: '#0D0D0F', letterSpacing: '-0.03em'}}>Fair Value: ₹{result.estimated_price}</h4>
+                    <p style={{fontSize: '18px', fontWeight: '700', marginTop: '6px', color: '#FFFFFF'}}>{result.make_and_model}</p>
+                    <h4 className="font-display-cabinet shimmer-headline" style={{fontSize: '34px', margin: '12px 0 4px 0'}}>Fair Value: ₹{result.estimated_price}</h4>
                     {result.fair_range && (
-                      <p style={{fontSize: '13px', color: 'var(--ink-2)', marginBottom: '6px'}}>
-                        Swap Match Range: <strong style={{color: '#0D0D0F'}}>₹{result.fair_range.min} – ₹{result.fair_range.max}</strong>
+                      <p style={{fontSize: '13px', color: '#9CA3AF', marginBottom: '6px'}}>
+                        Swap Match Range: <strong style={{color: '#FFFFFF'}}>₹{result.fair_range.min} – ₹{result.fair_range.max}</strong>
                         {result.original_price > 0 && ` • Ref MRP: ₹${result.original_price}`}
                       </p>
                     )}
                     {result.pricing_justification && (
-                      <p style={{fontSize: '12px', color: 'var(--muted)', marginBottom: '10px'}}>{result.pricing_justification}</p>
+                      <p style={{fontSize: '12px', color: '#9CA3AF', marginBottom: '10px'}}>{result.pricing_justification}</p>
                     )}
                     <div className="valuation-meter">
                       <div className="valuation-meter-fill" style={{ width: `${Math.min(100, Math.max(15, result.original_price > 0 ? Math.round((Number(result.estimated_price) / Number(result.original_price)) * 100) : Math.round(Number(result.estimated_price) / 40)))}%` }} />
                     </div>
-                    <div style={{borderTop: '1px solid var(--hairline)', paddingTop: '20px'}}>
+                    <div style={{borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '20px'}}>
                       {!listingType.includes('Giveaway') && <input type="text" placeholder="Looking for in return? (e.g. Mouse, ₹500)" value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} className="text-input" style={{ marginBottom: '20px' }} />}
                       <button onClick={handlePublishListing} className="submit-btn">Publish to Campus Marketplace (30-Day Auto-Expiry)</button>
                     </div>
@@ -1407,21 +1338,21 @@ function App() {
             {/* SYLLABUS BUNDLER TAB */}
             {isLoggedIn && homeTab === 'bundles' && (
               <div className="card">
-                <h2>Curriculum Syllabus Bundler</h2>
-                <p style={{color: 'var(--text-muted)', marginBottom: '24px'}}>Enter your course code (e.g., BCS501, BEC301) to instantly bundle required books from senior students.</p>
-                <div style={{display: 'flex', gap: '8px', marginBottom: '32px'}}>
-                  <input type="text" placeholder="e.g. BCS501, BEC301" value={syllabusInput} onChange={(e) => setSyllabusInput(e.target.value)} className="text-input" />
+                <h2 className="font-display-cabinet text-2xl text-white uppercase">Curriculum Syllabus Bundler</h2>
+                <p style={{color: '#9CA3AF', marginBottom: '24px'}}>Enter your course code (e.g., BCS501, BEC301) to instantly bundle required books from senior students.</p>
+                <div style={{display: 'flex', gap: '8px', marginBottom: '32px', flexWrap: 'wrap'}}>
+                  <input type="text" placeholder="e.g. BCS501, BEC301" value={syllabusInput} onChange={(e) => setSyllabusInput(e.target.value)} className="text-input" style={{flex: 1, minWidth: '200px'}} />
                   <button className="submit-btn" style={{width: 'auto', whiteSpace: 'nowrap'}} onClick={() => setSearchQuery(syllabusInput)}>Generate Curriculum Bundle</button>
                 </div>
                 {searchQuery && swapFeed.length > 0 && (
                   <div className="bundle-card">
-                    <h3 style={{marginBottom: '16px'}}>📦 Official Course Bundle</h3>
+                    <h3 style={{marginBottom: '16px', color: '#FFFFFF'}}>📦 Official Course Bundle</h3>
                     <div className="swap-grid" style={{marginTop: 0}}>
                       {swapFeed.map(item => (
                         <div key={item.id} className="item-card">
-                          <span className="badge-condition">{item.course_code}</span><h3 style={{fontSize: '18px', marginTop: '10px'}}>{item.title}</h3><h4 style={{ margin: '8px 0', fontSize: '20px', color: 'var(--ink)' }}>₹{item.estimated_value}</h4>
+                          <span className="badge-condition">{item.course_code}</span><h3 style={{fontSize: '18px', marginTop: '10px', color: '#FFFFFF'}}>{item.title}</h3><h4 style={{ margin: '8px 0', fontSize: '20px', color: '#0ea5e9' }}>₹{item.estimated_value}</h4>
                           {item.user_id === user.user_id ? (
-                            <div style={{ textAlign: 'center', padding: '8px', background: '#E4E4E2', borderRadius: '9999px', color: 'var(--ink-2)', fontFamily: "'IBM Plex Mono', monospace", fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.14em', border: '1px solid var(--hairline)' }}>
+                            <div style={{ textAlign: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '9999px', color: '#9CA3AF', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.18em', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                               Your Listing
                             </div>
                           ) : (
@@ -1438,22 +1369,22 @@ function App() {
             {/* LOST & FOUND TAB */}
             {isLoggedIn && homeTab === 'lostfound' && (
               <div className="card">
-                <h2>Campus Lost & Found Bulletin</h2>
-                <form onSubmit={handleLfSubmit} className="form-grid" style={{background: '#E4E4E2', padding: '20px', border: '1px solid var(--hairline)', marginBottom: '28px'}}>
+                <h2 className="font-display-cabinet text-2xl text-white uppercase">Campus Lost &amp; Found Bulletin</h2>
+                <form onSubmit={handleLfSubmit} className="form-grid" style={{background: 'rgba(10, 10, 15, 0.65)', padding: '20px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: '28px'}}>
                   <div style={{display: 'flex', gap: '16px', flexWrap: 'wrap'}}>
                     <select value={lfForm.type} onChange={(e) => setLfForm({...lfForm, type: e.target.value})} className="select-input" style={{flex: 1, minWidth: '120px'}}><option>Lost</option><option>Found</option></select>
                     <input type="text" placeholder="Item Name (e.g. Calculator, ID Card)" value={lfForm.item} onChange={(e) => setLfForm({...lfForm, item: e.target.value})} className="text-input" style={{flex: 3, minWidth: '200px'}} required />
                   </div>
                   <input type="text" placeholder="Campus location (e.g. Department Lab 3)" value={lfForm.loc} onChange={(e) => setLfForm({...lfForm, loc: e.target.value})} className="text-input" required />
                   <input type="text" placeholder="Short description..." value={lfForm.desc} onChange={(e) => setLfForm({...lfForm, desc: e.target.value})} className="text-input" required />
-                  <button type="submit" className="pill-btn" style={{alignSelf: 'flex-start'}}>Pin to Bulletin</button>
+                  <button type="submit" className="studio-gradient-btn" style={{alignSelf: 'flex-start'}}>Pin to Bulletin</button>
                 </form>
-                <div style={{borderTop: '1px solid var(--hairline)'}}>
-                  {lfFeed.length === 0 ? <p style={{color: 'var(--ink-2)', paddingTop: '16px'}}>No active lost &amp; found items.</p> : lfFeed.map(post => (
-                    <div key={post.id} style={{padding: '16px', borderBottom: '1px solid var(--hairline)', borderLeft: `3px solid ${(post.type || '').toLowerCase() === 'lost' ? '#2F5BFF' : '#0D0D0F'}`}}>
-                      <div style={{display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px'}}><h4 style={{fontSize: '15px', margin: 0, color: '#0D0D0F', fontWeight: '700'}}>[{(post.type || 'POST').toUpperCase()}] {post.item_name || post.item}</h4><span className="font-mono-tech" style={{color: 'var(--muted)'}}>{(post.time || '').split(' ')[0]}</span></div>
-                      <p style={{fontSize: '14px', color: 'var(--ink-2)', margin: '6px 0'}}>{post.description || post.desc}</p>
-                      <p style={{fontSize: '12px', color: 'var(--muted)', margin: 0}}>{post.location || post.loc} • Posted by {post.user}</p>
+                <div style={{borderTop: '1px solid rgba(255, 255, 255, 0.1)'}}>
+                  {lfFeed.length === 0 ? <p style={{color: '#9CA3AF', paddingTop: '16px'}}>No active lost &amp; found items.</p> : lfFeed.map(post => (
+                    <div key={post.id} style={{padding: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', borderLeft: `3px solid ${(post.type || '').toLowerCase() === 'lost' ? '#0ea5e9' : '#8B5CF6'}`}}>
+                      <div style={{display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px'}}><h4 style={{fontSize: '15px', margin: 0, color: '#FFFFFF', fontWeight: '700'}}>[{(post.type || 'POST').toUpperCase()}] {post.item_name || post.item}</h4><span className="studio-mono-label" style={{color: '#9CA3AF'}}>{(post.time || '').split(' ')[0]}</span></div>
+                      <p style={{fontSize: '14px', color: '#D1D5DB', margin: '6px 0'}}>{post.description || post.desc}</p>
+                      <p style={{fontSize: '12px', color: '#9CA3AF', margin: 0}}>{post.location || post.loc} • Posted by {post.user}</p>
                     </div>
                   ))}
                 </div>
@@ -1463,18 +1394,18 @@ function App() {
             {/* MESSAGES TAB */}
             {isLoggedIn && homeTab === 'messages' && (
               <div className="card">
-                <h2>Secure In-App Chat & Deal Negotiations</h2>
+                <h2 className="font-display-cabinet text-2xl text-white uppercase">Secure In-App Chat &amp; Deal Negotiations</h2>
                 {chatPeer ? (
-                  <div style={{marginTop: '24px', border: '1px solid var(--hairline-strong)', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '520px', background: '#EFEFEE'}}>
-                    <div style={{padding: '14px 20px', background: '#0D0D0F', color: '#EFEFEE', fontWeight: '600', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                      <span className="font-mono-tech text-[#EFEFEE]">Chatting with: {chatPeer.name}</span>
-                      <button className="pill-btn pill-btn-outline text-[#EFEFEE]" onClick={() => {setChatPeer(null);}}>Back to Inbox</button>
+                  <div style={{marginTop: '24px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.12)', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '520px', background: 'rgba(10, 10, 15, 0.8)'}}>
+                    <div style={{padding: '14px 20px', background: 'rgba(20, 20, 29, 0.92)', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: '#FFFFFF', fontWeight: '600', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                      <span className="studio-mono-label text-[#0ea5e9]">Chatting with: {chatPeer.name}</span>
+                      <button type="button" className="studio-glass-btn !py-1.5 !px-3.5 !text-xs" onClick={() => {setChatPeer(null);}}>Back to Inbox</button>
                     </div>
                     
                     <div style={{flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px'}}>
-                      {chatMessages.length === 0 ? <p style={{textAlign: 'center', color: 'var(--ink-2)', margin: 'auto'}}>Send a message or check active proposal actions below.</p> : 
+                      {chatMessages.length === 0 ? <p style={{textAlign: 'center', color: '#9CA3AF', margin: 'auto'}}>Send a message or check active proposal actions below.</p> : 
                         chatMessages.map((msg, i) => (
-                          <div key={i} style={{maxWidth: '75%', padding: '11px 15px', fontSize: '14px', lineHeight: '1.5', background: msg.sender_id === user.user_id ? '#0D0D0F' : '#E4E4E2', color: msg.sender_id === user.user_id ? '#EFEFEE' : '#0D0D0F', alignSelf: msg.sender_id === user.user_id ? 'flex-end' : 'flex-start', border: msg.sender_id !== user.user_id ? '1px solid var(--hairline)' : 'none'}}>
+                          <div key={i} style={{maxWidth: '75%', padding: '11px 15px', borderRadius: '16px', fontSize: '14px', lineHeight: '1.5', background: msg.sender_id === user.user_id ? 'linear-gradient(120deg, #0ea5e9, #8B5CF6)' : 'rgba(255, 255, 255, 0.06)', color: '#FFFFFF', alignSelf: msg.sender_id === user.user_id ? 'flex-end' : 'flex-start', border: msg.sender_id !== user.user_id ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'}}>
                             {msg.content}
                           </div>
                         ))
@@ -1482,10 +1413,10 @@ function App() {
                     </div>
 
                     {mySwaps.filter(sw => (sw.peer_id ?? (sw.owner_id === user.user_id ? sw.sender_id : sw.owner_id)) === chatPeer.id).length > 0 && (
-                      <div style={{padding: '12px 16px', background: '#E4E4E2', borderTop: '1px solid var(--hairline-strong)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px'}}>
+                      <div style={{padding: '12px 16px', background: 'rgba(20, 20, 29, 0.9)', borderTop: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px'}}>
                         <div>
-                          <strong style={{fontSize: '13px', display: 'block', color: '#0D0D0F'}}>Escrow Deal Actions</strong>
-                          <span style={{fontSize: '12px', color: 'var(--ink-2)'}}>Manage meetup verification &amp; OTP handover</span>
+                          <strong style={{fontSize: '13px', display: 'block', color: '#FFFFFF'}}>Escrow Deal Actions</strong>
+                          <span style={{fontSize: '12px', color: '#9CA3AF'}}>Manage meetup verification &amp; OTP handover</span>
                         </div>
                         <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
                           {mySwaps.filter(sw => (sw.peer_id ?? (sw.owner_id === user.user_id ? sw.sender_id : sw.owner_id)) === chatPeer.id).map((sw, idx) => {
@@ -1497,30 +1428,30 @@ function App() {
                               </div>
                               {statusLower === 'pending' && sw.owner_id === user.user_id && (
                                 <>
-                                  <button className="pill-btn pill-btn-outline" style={{padding: '7px 14px'}} onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject Deal</button>
-                                  <button className="pill-btn" style={{padding: '7px 16px'}} onClick={() => openTermsModal(sw)}>Accept Deal</button>
+                                  <button type="button" className="studio-glass-btn !py-1.5 !px-3.5 !text-xs" onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject Deal</button>
+                                  <button type="button" className="studio-gradient-btn !py-1.5 !px-4 !text-xs" onClick={() => openTermsModal(sw)}>Accept Deal</button>
                                 </>
                               )}
                               {statusLower === 'pending' && sw.sender_id === user.user_id && (
-                                <span style={{fontSize: '13px', color: '#2F5BFF', fontWeight: '600'}}>Waiting for seller (Person A) approval...</span>
+                                <span style={{fontSize: '13px', color: '#0ea5e9', fontWeight: '600'}}>Waiting for seller (Person A) approval...</span>
                               )}
 
                               {statusLower.startsWith('accepted') && sw.sender_id === user.user_id && (
-                                <button className="pill-btn" style={{padding: '7px 16px'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>View My 24h Meetup OTP</button>
+                                <button type="button" className="studio-gradient-btn !py-1.5 !px-4 !text-xs" onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>View My 24h Meetup OTP</button>
                               )}
 
                               {statusLower.startsWith('accepted') && sw.owner_id === user.user_id && (
-                                <button className="pill-btn" style={{padding: '7px 16px'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>Enter Buyer's OTP &amp; Complete</button>
+                                <button type="button" className="studio-gradient-btn !py-1.5 !px-4 !text-xs" onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>Enter Buyer's OTP &amp; Complete</button>
                               )}
 
                               {statusLower.includes('completed') && (
-                                <span style={{color: '#0D0D0F', fontWeight: '700', fontSize: '13px'}}>Deal Completed &amp; Verified</span>
+                                <span style={{color: '#10b981', fontWeight: '700', fontSize: '13px'}}>Deal Completed &amp; Verified</span>
                               )}
                               {statusLower.includes('rejected') && (
-                                <span style={{color: '#2F5BFF', fontWeight: '700', fontSize: '13px'}}>Deal Rejected</span>
+                                <span style={{color: '#f87171', fontWeight: '700', fontSize: '13px'}}>Deal Rejected</span>
                               )}
                               {statusLower.includes('expired') && (
-                                <span style={{color: '#2F5BFF', fontWeight: '700', fontSize: '13px'}}>Deal Expired (24h passed)</span>
+                                <span style={{color: '#f59e0b', fontWeight: '700', fontSize: '13px'}}>Deal Expired (24h passed)</span>
                               )}
                             </React.Fragment>
                           )})}
@@ -1528,28 +1459,28 @@ function App() {
                       </div>
                     )}
 
-                    <form onSubmit={sendMessage} style={{display: 'flex', padding: '14px 16px', background: '#E4E4E2', borderTop: '1px solid var(--hairline-strong)', gap: '12px'}}>
+                    <form onSubmit={sendMessage} style={{display: 'flex', padding: '14px 16px', background: 'rgba(20, 20, 29, 0.92)', borderTop: '1px solid rgba(255, 255, 255, 0.1)', gap: '12px'}}>
                       <input type="text" placeholder="Type a message..." value={msgInput} onChange={(e) => setMsgInput(e.target.value)} className="text-input" style={{flex: 1}} />
-                      <button type="submit" className="pill-btn">Send</button>
+                      <button type="submit" className="studio-gradient-btn !py-2.5 !px-5">Send</button>
                     </form>
                   </div>
                 ) : (
                   <div style={{marginTop: '20px'}}>
-                    <h3 style={{fontSize: '16px', marginBottom: '12px'}}>Conversations &amp; Deal Chats</h3>
+                    <h3 style={{fontSize: '16px', marginBottom: '12px', color: '#FFFFFF'}}>Conversations &amp; Deal Chats</h3>
                     {conversations.length === 0 ? (
                       <div className="empty-state" style={{padding: '30px'}}><div className="empty-state-icon">💬</div><h3>No Conversations Yet</h3><p>Go to the Marketplace and click the chat icon below any item to start a conversation.</p></div>
                     ) : (
-                      <div style={{borderTop: '1px solid var(--hairline)'}}>
+                      <div style={{borderTop: '1px solid rgba(255, 255, 255, 0.1)'}}>
                         {conversations.map(conv => (
-                          <div key={conv.id} onClick={() => openChat(conv.id, conv.name)} style={{padding: '16px 0', borderBottom: '1px solid var(--hairline)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                          <div key={conv.id} onClick={() => openChat(conv.id, conv.name)} style={{padding: '16px 0', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
                               <div className="avatar" style={{width: '36px', height: '36px', fontSize: '12px'}}>{getInitials(conv.name)}</div>
                               <div>
-                                <strong style={{fontSize: '15px', color: '#0D0D0F'}}>{conv.name}</strong>
-                                <p style={{fontSize: '12px', color: 'var(--ink-2)', margin: '2px 0 0 0'}}>Click to open chat thread &amp; deal negotiations</p>
+                                <strong style={{fontSize: '15px', color: '#FFFFFF'}}>{conv.name}</strong>
+                                <p style={{fontSize: '12px', color: '#9CA3AF', margin: '2px 0 0 0'}}>Click to open chat thread &amp; deal negotiations</p>
                               </div>
                             </div>
-                            <span className="text-[#2F5BFF]">➔</span>
+                            <span className="text-[#0ea5e9]">➔</span>
                           </div>
                         ))}
                       </div>
@@ -1567,22 +1498,22 @@ function App() {
             {/* MARKETPLACE TAB */}
             {isLoggedIn && homeTab === 'swap' && (
               <section className="space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#0D0D0F]/15">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/10">
                   <div>
-                    <span className="font-mono-tech text-[#2F5BFF] block mb-2">
+                    <span className="studio-mono-label text-[#0ea5e9] block mb-2">
                       {user.college} • CIRCULAR NETWORK
                     </span>
-                    <h2 className="font-archivo font-black text-4xl sm:text-5xl text-[#0D0D0F] m-0 uppercase tracking-[-0.04em]">Marketplace</h2>
+                    <h2 className="font-display-cabinet text-4xl sm:text-5xl text-white m-0 uppercase">Marketplace</h2>
                   </div>
 
                   <div className="flex items-center gap-3 flex-wrap">
                     <span className="live-metrics-pill">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2F5BFF]" />
+                      <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" />
                       {filteredSwapFeed.length} Active Listings • ₹{filteredTotalValue}
                     </span>
                     <button
                       type="button"
-                      className="pill-btn"
+                      className="studio-gradient-btn"
                       onClick={() => switchTab('sell')}
                     >
                       List an Item
@@ -1618,18 +1549,18 @@ function App() {
                 </div>
 
                 {curriculumAlert && (
-                  <div className="p-4 bg-[#E4E4E2] border border-[#0D0D0F]/20 flex items-center gap-3">
-                    <span className="w-2 h-2 rounded-full bg-[#2F5BFF] shrink-0" />
+                  <div className="p-4 rounded-2xl bg-[#14141d]/60 backdrop-blur-md border border-[#0ea5e9]/30 flex items-center gap-3">
+                    <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" />
                     <div>
-                      <strong className="font-mono-tech text-[#2F5BFF] block">Curriculum Verification</strong>
-                      <p className="text-sm text-[#0D0D0F] mt-0.5 mb-0">{curriculumAlert}</p>
+                      <strong className="studio-mono-label text-[#0ea5e9] block">Curriculum Verification</strong>
+                      <p className="text-sm text-gray-200 mt-0.5 mb-0">{curriculumAlert}</p>
                     </div>
                   </div>
                 )}
 
                 <div className="swap-grid">
                   {isFetching ? (<><SkeletonCard /><SkeletonCard /><SkeletonCard /></>) : filteredSwapFeed.length === 0 ? (
-                    <div className="empty-state border-r border-b border-[#0D0D0F]/15" style={{gridColumn: '1 / -1'}}><div className="empty-state-icon">📦</div><h3>No active listings match the selected filter</h3></div>
+                    <div className="empty-state" style={{gridColumn: '1 / -1'}}><div className="empty-state-icon">📦</div><h3>No active listings match the selected filter</h3></div>
                   ) : (
                     filteredSwapFeed.map(item => (
                       <article key={item.id} className="item-card flex flex-col justify-between gap-4">
@@ -1642,28 +1573,28 @@ function App() {
                           </div>
 
                           <div>
-                            <h3 className="font-archivo font-bold text-xl text-[#0D0D0F] leading-snug m-0">{item.title}</h3>
-                            <p className="text-xs text-[#43444A] mt-1 mb-0">{item.category} • {item.location || 'On-Campus'}</p>
+                            <h3 className="font-display-cabinet text-xl text-white leading-snug m-0">{item.title}</h3>
+                            <p className="text-xs text-gray-400 mt-1 mb-0">{item.category} • {item.location || 'On-Campus'}</p>
                           </div>
                         </div>
 
-                        <div className="space-y-3 pt-3 border-t border-[#0D0D0F]/12">
+                        <div className="space-y-3 pt-3 border-t border-white/10">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5">
                               <div className="avatar">{getInitials(item.owner)}</div>
                               <div className="text-xs leading-tight">
-                                <strong className="block text-[#0D0D0F] font-bold">{item.owner}</strong>
-                                <span className="text-[#6E6F76]">★ {item.owner_rating} • {item.owner_badge}</span>
+                                <strong className="block text-white font-bold">{item.owner}</strong>
+                                <span className="text-gray-400">★ {item.owner_rating} • {item.owner_badge}</span>
                               </div>
                             </div>
-                            <span className="font-archivo font-black text-2xl text-[#0D0D0F] tabular-nums">
+                            <span className="font-display-cabinet text-2xl text-white tabular-nums">
                               {item.listing_type.includes('Giveaway') ? 'FREE' : `₹${item.estimated_value}`}
                             </span>
                           </div>
 
                           <div className="flex gap-2">
                             {item.user_id === user.user_id ? (
-                              <div className="flex-1 text-center py-2.5 rounded-full bg-[#E4E4E2] border border-[#0D0D0F]/15 font-mono-tech text-[#43444A]">
+                              <div className="flex-1 text-center py-2.5 rounded-full bg-white/5 border border-white/10 studio-mono-label text-gray-400">
                                 Your Listing
                               </div>
                             ) : (
@@ -1682,496 +1613,339 @@ function App() {
             )}
             
             {!isLoggedIn && (
-              <>
-                {/* SECTION 2: ACHROMATIC HERO WITH TYPE & SUBJECT OCCLUSION WEAVE */}
-                <section ref={heroRef} className="tech-hero">
-                  {/* Top Corner Metadata */}
-                  <div className="absolute top-5 left-5 sm:left-8 right-5 sm:right-8 z-[4] flex items-center justify-between gap-4 pointer-events-none">
-                    <span className="mono-corner text-[#43444A]">GNDEC BIDAR • VTU 5TH SEM</span>
-                    <span className="mono-corner text-[#6E6F76]">REV 2026.01</span>
+              <div className="w-full">
+                {/* 1. AI STUDIO OS HERO (pt-40 centered) */}
+                <section className="pt-40 pb-20 px-5 sm:px-8 max-w-[1440px] mx-auto text-center">
+                  <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#14141d]/60 backdrop-blur-md border border-white/10 mb-8">
+                    <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" aria-hidden="true" />
+                    <span className="studio-mono-label text-[#0ea5e9]">GNDEC BIDAR • VTU EXCHANGE</span>
                   </div>
 
-                  {/* Left Column */}
-                  <div className="relative z-[4] max-w-[1440px] mx-auto h-full px-5 sm:px-8 pt-16 pb-10 flex flex-col justify-start md:justify-center">
-                    <div className="max-w-xl space-y-5">
-                      <span className="mono-corner text-[#2F5BFF] block">
-                        01 / PEER-TO-PEER EXCHANGE ENGINE
-                      </span>
-                      <h1
-                        className="font-archivo font-black text-[#0D0D0F] m-0 uppercase"
-                        style={{
-                          fontSize: 'clamp(34px, 5.1vw, 74px)',
-                          lineHeight: 0.92,
-                          letterSpacing: '-0.045em',
-                        }}
-                      >
-                        Campus swap logistics built for{' '}
-                        <span style={{ color: '#2F5BFF' }}>circular precision.</span>
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#43444A] m-0 leading-relaxed" style={{ maxWidth: '38ch' }}>
-                        Exchange textbooks, calculators, lab equipment, electronics, and apparel using Scikit-learn valuation and 24-hour OTP meetup escrow.
-                      </p>
+                  <h1 className="studio-hero-headline uppercase text-white m-0">
+                    ECOSWAP
+                    <span className="block shimmer-headline mt-2">CAMPUS EXCHANGE</span>
+                  </h1>
 
-                      <div className="flex flex-wrap gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
-                            setCurrentPage('login');
-                          }}
-                          className="pill-btn"
-                        >
-                          Browse Marketplace
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
-                            setCurrentPage('login');
-                          }}
-                          className="pill-btn pill-btn-outline"
-                        >
-                          List Item
-                        </button>
-                      </div>
+                  <p className="studio-body-copy max-w-3xl mx-auto mt-8 mb-0">
+                    Peer-to-peer student swap platform for VTU textbooks, lab equipment, electronics, batteries, and apparel — powered by Scikit-learn valuation, bargaining chat, and 24-hour OTP meetup escrow.
+                  </p>
 
-                      <div className="pt-4 mt-4 border-t border-[rgba(13,13,15,0.12)] space-y-1.5 max-w-md">
-                        <div className="flex justify-between gap-4 font-mono-tech text-[#43444A]">
-                          <span>ESCROW</span>
-                          <span>24-HOUR OTP HANDOVER</span>
-                        </div>
-                        <div className="flex justify-between gap-4 font-mono-tech text-[#43444A]">
-                          <span>PRICING</span>
-                          <span>SCIKIT-LEARN DEPRECIATION</span>
-                        </div>
-                        <div className="flex justify-between gap-4 font-mono-tech text-[#43444A]">
-                          <span>INVENTORY</span>
-                          <span>{liveListingsSource.length} LIVE · {liveLfSource.length} L&amp;F POSTS</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Wordmark Back Layer (z-index: 1) — hides overlapped letter 'A' */}
-                  <div
-                    aria-hidden="true"
-                    className="hero-wordmark-row"
-                    style={{
-                      zIndex: 1,
-                      transform: `translate3d(0, calc(0.10em - ${heroScrollShift}px), 0)`,
-                    }}
-                  >
-                    {['E', 'C', 'O', 'S', 'W', 'A', 'P'].map((ch, idx) => (
-                      <span key={ch + idx} style={{ visibility: idx === 5 ? 'hidden' : 'visible' }}>
-                        {ch}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Cut-out Technical Subject (z-index: 2) */}
-                  <div
-                    aria-hidden="true"
-                    className="hero-subject-cutout"
-                    style={{
-                      transform: `translate3d(0, ${heroScrollShift * 0.85}px, 0)`,
-                    }}
-                  >
-                    <svg viewBox="0 0 820 560" fill="none" className="w-full h-auto block">
-                      {/* Isometric Precision Exchange Hardware & Textbook Stack Cut-out */}
-                      <polygon points="150,360 460,210 740,320 430,490" fill="#18181B" stroke="#0D0D0F" strokeWidth="3" />
-                      <polygon points="150,360 430,490 430,545 150,415" fill="#0D0D0F" />
-                      <polygon points="430,490 740,320 740,375 430,545" fill="#27272A" stroke="#0D0D0F" strokeWidth="2" />
-                      {/* Mid Module: Engineering Textbook Volume */}
-                      <polygon points="210,255 480,125 690,215 420,355" fill="#D4D4D2" stroke="#0D0D0F" strokeWidth="2.5" />
-                      <polygon points="210,255 420,355 420,400 210,300" fill="#EFEFEE" stroke="#0D0D0F" strokeWidth="2" />
-                      <polygon points="420,355 690,215 690,260 420,400" fill="#B5B5B2" stroke="#0D0D0F" strokeWidth="2" />
-                      <line x1="250" y1="274" x2="395" y2="343" stroke="#2F5BFF" strokeWidth="3" />
-                      {/* Top Precision Scientific Instrument Cut-out */}
-                      <polygon points="285,155 495,55 645,120 435,225" fill="#0D0D0F" stroke="#0D0D0F" strokeWidth="2.5" />
-                      <polygon points="285,155 435,225 435,252 285,182" fill="#27272A" />
-                      <polygon points="435,225 645,120 645,148 435,252" fill="#18181B" />
-                      {/* Display Readout Screen */}
-                      <polygon points="340,145 485,76 555,107 410,178" fill="#E4E4E2" stroke="#2F5BFF" strokeWidth="2" />
-                      <circle cx="578" cy="128" r="7" fill="#2F5BFF" />
-                      <circle cx="545" cy="144" r="5" fill="#EFEFEE" />
-                    </svg>
-                  </div>
-
-                  {/* Wordmark Front Layer (z-index: 3) — shows only overlapped letter 'A' */}
-                  <div
-                    aria-hidden="true"
-                    className="hero-wordmark-row"
-                    style={{
-                      zIndex: 3,
-                      transform: `translate3d(0, calc(0.10em - ${heroScrollShift}px), 0)`,
-                    }}
-                  >
-                    {['E', 'C', 'O', 'S', 'W', 'A', 'P'].map((ch, idx) => (
-                      <span key={ch + idx} style={{ visibility: idx === 5 ? 'visible' : 'hidden' }}>
-                        {ch}
-                      </span>
-                    ))}
-                  </div>
-                </section>
-
-                {/* SECTION 3: INVERTED PROOF SECTION (#0D0D0F) */}
-                <section ref={proofRef} className="bg-[#0D0D0F] text-[#EFEFEE] py-24 sm:py-32 px-5 sm:px-8 border-b border-[rgba(239,239,238,0.16)]">
-                  <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center reveal">
-                    <div className="lg:col-span-5 space-y-6">
-                      <span className="font-mono-tech text-[#7C97FF] block">
-                        02 / VALUATION PROOF
-                      </span>
-                      <h2 className="font-archivo font-black text-3xl sm:text-5xl tracking-[-0.04em] leading-[0.94] uppercase m-0">
-                        Calibrated fair value over guesswork.
-                      </h2>
-                      <p className="text-sm sm:text-base text-[#EFEFEE]/70 leading-relaxed m-0 max-w-md">
-                        Unguided student asking prices swing wildly across semesters. EcoSwap normalizes quotes using condition multipliers, usage age, and Scikit-learn depreciation curves.
-                      </p>
-
-                      <div className="pt-4 border-t border-[rgba(239,239,238,0.16)] flex items-baseline gap-4 flex-wrap">
-                        <span
-                          className="font-archivo font-black text-[#EFEFEE] tabular-nums"
-                          style={{ fontSize: 'clamp(56px, 9vw, 132px)', lineHeight: 0.85, letterSpacing: '-0.05em' }}
-                        >
-                          24H
-                        </span>
-                        <span className="font-mono-tech text-[#7C97FF]">
-                          OTP ESCROW LOCK WINDOW
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-6 pt-2 font-mono-tech">
-                        <span className="inline-flex items-center gap-2 text-[#EFEFEE]/60">
-                          <span className="w-4 h-[1.5px] bg-[#EFEFEE]/45 inline-block" />
-                          UNGUIDED ASKING DRIFT
-                        </span>
-                        <span className="inline-flex items-center gap-2 text-[#7C97FF]">
-                          <span className="w-4 h-[2px] bg-[#7C97FF] inline-block" />
-                          ML CALIBRATED TRACE
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="lg:col-span-7 border border-[rgba(239,239,238,0.16)] p-4 sm:p-8 bg-[#0D0D0F]">
-                      <div className="flex justify-between font-mono-tech text-[#EFEFEE]/50 pb-4 border-b border-[rgba(239,239,238,0.12)]">
-                        <span>DEPRECIATION VARIANCE TRACE</span>
-                        <span>64 SAMPLES</span>
-                      </div>
-                      <svg viewBox="0 0 640 320" className="w-full h-auto block mt-4" role="img" aria-label="Comparison between unguided price drift and ML calibrated fair-value curve">
-                        <line x1="10" y1="160" x2="630" y2="160" stroke="rgba(239,239,238,0.14)" strokeWidth="1" strokeDasharray="4 4" />
-                        <polyline
-                          fill="none"
-                          stroke="rgba(239,239,238,0.38)"
-                          strokeWidth="1.6"
-                          points={unguidedTracePoints}
-                        />
-                        <polyline
-                          fill="none"
-                          stroke="#7C97FF"
-                          strokeWidth="2.4"
-                          points={calibratedTracePoints}
-                        />
-                      </svg>
-                    </div>
-                  </div>
-                </section>
-
-                {/* SECTION 4: PINNED COUNTER-TRAVEL STAGE (320vh) */}
-                <section ref={counterRef} className="counter-stage-section">
-                  <div className="counter-sticky-viewport">
-                    <div
-                      aria-hidden="true"
-                      className="counter-marquee"
-                      style={{
-                        zIndex: 1,
-                        transform: `translate3d(${12 - counterProgress * 36}%, 0, 0)`,
-                      }}
+                  <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => handlePrimaryNav('swap')}
+                      className="studio-gradient-btn"
                     >
-                      ECOSWAP · CAMPUS EXCHANGE · ECOSWAP · CAMPUS EXCHANGE · ECOSWAP · CAMPUS EXCHANGE
-                    </div>
-
-                    <div
-                      className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                      style={{ zIndex: 2 }}
+                      Browse Marketplace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePrimaryNav('academics')}
+                      className="studio-glass-btn"
                     >
-                      <div
-                        style={{
-                          width: 'min(56vw, 600px)',
-                          transform: `rotate(${counterProgress * 180}deg)`,
-                        }}
-                      >
-                        <svg viewBox="0 0 400 400" className="w-full h-auto block" fill="none">
-                          <circle cx="200" cy="200" r="176" stroke="#0D0D0F" strokeWidth="1.5" />
-                          <circle cx="200" cy="200" r="126" stroke="rgba(13,13,15,0.28)" strokeWidth="1" strokeDasharray="6 6" />
-                          <rect x="76" y="76" width="248" height="248" stroke="#0D0D0F" strokeWidth="1.5" />
-                          <line x1="200" y1="12" x2="200" y2="388" stroke="#0D0D0F" strokeWidth="1.5" />
-                          <line x1="12" y1="200" x2="388" y2="200" stroke="#0D0D0F" strokeWidth="1.5" />
-                          <circle cx="200" cy="24" r="6" fill="#2F5BFF" />
-                          <circle cx="376" cy="200" r="6" fill="#0D0D0F" />
-                          <circle cx="200" cy="376" r="6" fill="#2F5BFF" />
-                          <circle cx="24" cy="200" r="6" fill="#0D0D0F" />
-                        </svg>
-                      </div>
-                    </div>
+                      <BookOpen className="w-4 h-4 text-[#0ea5e9]" />
+                      <span>Explore Academics</span>
+                    </button>
+                  </div>
+                </section>
 
-                    <div className="absolute bottom-6 left-5 sm:left-8 right-5 sm:right-8 z-[3] flex items-center justify-between gap-4">
-                      <span className="mono-corner text-[#43444A]">03 / COUNTER-TRAVEL LIFECYCLE</span>
-                      <span className="mono-corner text-[#2F5BFF] tabular-nums">
-                        {counterStages[activeCounterStageIdx]} · {(counterProgress * 180).toFixed(0)}°
-                      </span>
+                {/* 2. 4-COLUMN STATS ROW */}
+                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 py-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 py-10 border-t border-b border-white/10 reveal-up">
+                    <div className="space-y-2 text-center sm:text-left">
+                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                        {liveListingsSource.length}
+                      </div>
+                      <span className="studio-mono-label text-[#0ea5e9] block">Active Swap Listings</span>
+                    </div>
+                    <div className="space-y-2 text-center sm:text-left">
+                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                        {liveLfSource.length}
+                      </div>
+                      <span className="studio-mono-label text-[#0ea5e9] block">Lost &amp; Found Posts</span>
+                    </div>
+                    <div className="space-y-2 text-center sm:text-left">
+                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                        {DROPZONES.length}
+                      </div>
+                      <span className="studio-mono-label text-[#0ea5e9] block">Campus Meetup Dropzones</span>
+                    </div>
+                    <div className="space-y-2 text-center sm:text-left">
+                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                        24H
+                      </div>
+                      <span className="studio-mono-label text-[#0ea5e9] block">OTP Escrow Handover</span>
                     </div>
                   </div>
                 </section>
 
-                {/* SECTION 5: TECHNICAL DIAGRAM SECTION (#EFEFEE) */}
-                <section className="bg-[#EFEFEE] border-t border-[rgba(13,13,15,0.12)] py-24 sm:py-32 px-5 sm:px-8">
-                  <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center reveal">
-                    <div className="lg:col-span-6 space-y-6">
-                      <span className="font-mono-tech text-[#2F5BFF] block">04 / ESCROW MECHANICS</span>
-                      <h2 className="font-archivo font-black text-3xl sm:text-5xl text-[#0D0D0F] tracking-[-0.04em] leading-[0.94] uppercase m-0">
-                        Verified peer handover protocol.
-                      </h2>
-                      <p className="text-sm sm:text-base text-[#43444A] leading-relaxed m-0 max-w-lg">
-                        Every proposed swap flows through structured appraisal, bundle equalization, 24-hour OTP issuance, and physical campus verification.
-                      </p>
+                {/* 3. 3D PERSPECTIVE STUDIO WORKSPACE PREVIEW */}
+                <section className="max-w-[1400px] mx-auto px-5 sm:px-8 py-20">
+                  <div className="text-center mb-10 reveal-up">
+                    <span className="studio-mono-label text-[#0ea5e9] block mb-3">LIVE WORKSPACE OS</span>
+                    <h2 className="studio-section-header text-white m-0 uppercase">
+                      Swap Pipeline
+                    </h2>
+                  </div>
 
-                      <dl className="m-0 border-t border-[rgba(13,13,15,0.12)]">
-                        {[
-                          { label: '01 / APPRAISAL', desc: 'Category + condition + age ML valuation', val: 'SKLEARN' },
-                          { label: '02 / EQUALIZER', desc: 'Item bundle + optional cash/credit delta', val: 'ITEM + ₹' },
-                          { label: '03 / 24H OTP', desc: 'Buyer-held 4-digit meetup verification', val: '4-DIGIT' },
-                          { label: '04 / EXPIRY', desc: 'Automatic stale listing cleanup', val: '30 DAYS' },
-                        ].map((row) => (
-                          <div key={row.label} className="py-4 border-b border-[rgba(13,13,15,0.12)] flex items-baseline justify-between gap-4">
-                            <div>
-                              <dt className="font-mono-tech text-[#2F5BFF]">{row.label}</dt>
-                              <dd className="m-0 text-sm text-[#43444A] mt-1">{row.desc}</dd>
+                  <div className="studio-perspective-wrap reveal-up">
+                    <div className="studio-tilt-panel overflow-hidden">
+                      <div className="px-6 py-4 border-b border-white/10 bg-[#0a0a0f]/60 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2" aria-hidden="true">
+                          <span className="w-3 h-3 rounded-full bg-[#EF4444]" />
+                          <span className="w-3 h-3 rounded-full bg-[#F59E0B]" />
+                          <span className="w-3 h-3 rounded-full bg-[#10B981]" />
+                        </div>
+                        <span className="studio-mono-label text-gray-400">ECOSWAP WORKSPACE • GNDEC BIDAR</span>
+                        <span className="studio-mono-label text-[#0ea5e9] hidden sm:inline">SYNC READY</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-12">
+                        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/10 p-5 space-y-2 bg-[#0a0a0f]/40">
+                          <span className="studio-mono-label text-gray-400 block px-3 pb-2">Modules</span>
+                          {[
+                            { id: 'marketplace', label: 'Swap Feed & Filter' },
+                            { id: 'equalizer', label: 'Trade Equalizer' },
+                            { id: 'escrow', label: '24H OTP Escrow' },
+                            { id: 'academics', label: 'VTU CSE 5th Sem' },
+                          ].map((mod) => {
+                            const active = studioPreviewTab === mod.id;
+                            return (
+                              <button
+                                key={mod.id}
+                                type="button"
+                                onClick={() => setStudioPreviewTab(mod.id)}
+                                className={`w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold transition-all flex items-center justify-between ${
+                                  active
+                                    ? 'bg-gradient-to-r from-[#0ea5e9]/20 to-[#8B5CF6]/20 text-white border border-[#0ea5e9]/40'
+                                    : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
+                                }`}
+                              >
+                                <span>{mod.label}</span>
+                                <span className={`w-2 h-2 rounded-full ${active ? 'bg-[#0ea5e9] animate-pulse' : 'bg-white/20'}`} />
+                              </button>
+                            );
+                          })}
+                        </aside>
+
+                        <div className="lg:col-span-9 p-6 sm:p-8 space-y-6">
+                          {studioPreviewTab === 'marketplace' && (
+                            <div className="space-y-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                                <div>
+                                  <span className="studio-mono-label text-[#0ea5e9]">LIVE EXCHANGE CATALOG</span>
+                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                    Campus &amp; City Listings
+                                  </h3>
+                                </div>
+                                <button type="button" onClick={() => handlePrimaryNav('swap')} className="studio-gradient-btn !py-2 !px-4 !text-xs">
+                                  Open Full Feed
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {(liveListingsSource.length > 0
+                                  ? liveListingsSource.slice(0, 3)
+                                  : vtuSubjects.slice(0, 3).map((s, idx) => ({
+                                      id: `vtu-${idx}`,
+                                      title: s.books[0] || s.name,
+                                      category: 'VTU Textbooks',
+                                      course_code: s.code,
+                                      estimated_value: 280 + idx * 60,
+                                      location: 'On-Campus • GNDEC Bidar',
+                                    }))
+                                ).map((item) => (
+                                  <div key={item.id} className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-3">
+                                    <span className="badge-condition">{item.course_code || item.category}</span>
+                                    <h4 className="text-base font-bold text-white m-0 leading-snug">{item.title}</h4>
+                                    <p className="text-xs text-gray-400 m-0">{item.location || 'GNDEC Bidar'}</p>
+                                    <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+                                      <span className="studio-mono-label text-gray-400">Fair Value</span>
+                                      <span className="font-display-cabinet text-xl text-[#0ea5e9]">₹{item.estimated_value}</span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                            <span className="font-mono-tech text-[#0D0D0F] tabular-nums shrink-0">{row.val}</span>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
+                          )}
 
-                    <div className="lg:col-span-6 border border-[rgba(13,13,15,0.12)] p-6 sm:p-10 bg-[#EFEFEE]">
-                      <div className="flex justify-between font-mono-tech text-[#6E6F76] pb-4 border-b border-[rgba(13,13,15,0.12)]">
-                        <span>FIG 04 — ESCROW FLOW SCHEMATIC</span>
-                        <span>GNDEC / RENDER</span>
-                      </div>
-                      <svg viewBox="0 0 560 360" className="w-full h-auto block mt-4" fill="none" role="img" aria-label="Technical schematic of EcoSwap escrow workflow">
-                        {/* Primary Structural Diagram */}
-                        <rect x="44" y="68" width="120" height="72" stroke="#0D0D0F" strokeWidth="2.4" className="diagram-stroke" />
-                        <rect x="220" y="68" width="120" height="72" stroke="#0D0D0F" strokeWidth="2.4" className="diagram-stroke" />
-                        <rect x="396" y="68" width="120" height="72" stroke="#0D0D0F" strokeWidth="2.4" className="diagram-stroke" />
-                        <rect x="220" y="218" width="120" height="72" stroke="#0D0D0F" strokeWidth="2.4" className="diagram-stroke" />
-                        {/* Primary Connections */}
-                        <line x1="164" y1="104" x2="220" y2="104" stroke="#0D0D0F" strokeWidth="2.2" className="diagram-stroke" />
-                        <line x1="340" y1="104" x2="396" y2="104" stroke="#0D0D0F" strokeWidth="2.2" className="diagram-stroke" />
-                        <path d="M456 140 V254 H340" stroke="#0D0D0F" strokeWidth="2.2" className="diagram-stroke" />
-                        {/* Thin Leader Lines */}
-                        <line x1="104" y1="68" x2="104" y2="34" stroke="rgba(13,13,15,0.35)" strokeWidth="1" />
-                        <line x1="280" y1="68" x2="280" y2="34" stroke="rgba(13,13,15,0.35)" strokeWidth="1" />
-                        <line x1="456" y1="68" x2="456" y2="34" stroke="rgba(13,13,15,0.35)" strokeWidth="1" />
-                        <line x1="220" y1="254" x2="120" y2="254" stroke="rgba(13,13,15,0.35)" strokeWidth="1" />
-                        {/* Points of Interest in #2F5BFF */}
-                        <circle cx="104" cy="104" r="5" fill="#2F5BFF" />
-                        <circle cx="280" cy="104" r="5" fill="#2F5BFF" />
-                        <circle cx="456" cy="104" r="5" fill="#2F5BFF" />
-                        <circle cx="280" cy="254" r="5" fill="#2F5BFF" />
-                        {/* Labels */}
-                        <text x="64" y="26" fill="#6E6F76" fontFamily="IBM Plex Mono, monospace" fontSize="10">01 APPRAISE</text>
-                        <text x="240" y="26" fill="#6E6F76" fontFamily="IBM Plex Mono, monospace" fontSize="10">02 PROPOSE</text>
-                        <text x="416" y="26" fill="#6E6F76" fontFamily="IBM Plex Mono, monospace" fontSize="10">03 LOCK 24H</text>
-                        <text x="44" y="258" fill="#2F5BFF" fontFamily="IBM Plex Mono, monospace" fontSize="10">04 OTP VERIFY</text>
-                      </svg>
-                    </div>
-                  </div>
-                </section>
+                          {studioPreviewTab === 'equalizer' && (
+                            <div className="space-y-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                                <div>
+                                  <span className="studio-mono-label text-[#8B5CF6]">FAIR-VALUE ENGINE</span>
+                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                    Scikit-Learn Valuation &amp; Add-On Bundles
+                                  </h3>
+                                </div>
+                                <button type="button" onClick={() => handlePrimaryNav('sell')} className="studio-gradient-btn !py-2 !px-4 !text-xs">
+                                  Appraise Item
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2">
+                                  <span className="studio-mono-label text-[#0ea5e9]">01 • MULTI-FACTOR DEPRECIATION</span>
+                                  <p className="text-sm text-gray-300 m-0 leading-relaxed">
+                                    Combines category (Electronics, Batteries, Textbooks, Clothes), condition grade, usage months, and optional MRP instead of flat estimates.
+                                  </p>
+                                </div>
+                                <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2">
+                                  <span className="studio-mono-label text-[#8B5CF6]">02 • DELTA BALANCING</span>
+                                  <p className="text-sm text-gray-300 m-0 leading-relaxed">
+                                    Combine one or more inventory items with optional cash (₹) or Eco-Credits inside a single atomic swap request.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
 
-                {/* SECTION 6: SPEC TABLE SECTION (#E4E4E2) */}
-                <section className="bg-[#E4E4E2] border-t border-[rgba(13,13,15,0.12)] py-24 sm:py-32 px-5 sm:px-8">
-                  <div className="max-w-[1440px] mx-auto space-y-10 reveal">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                      <div>
-                        <span className="font-mono-tech text-[#2F5BFF] block mb-2">05 / SYSTEM SPECIFICATION</span>
-                        <h2 className="font-archivo font-black text-3xl sm:text-5xl text-[#0D0D0F] tracking-[-0.04em] uppercase m-0">
-                          Verified Architecture Specs
-                        </h2>
-                      </div>
-                      <span className="mono-corner text-[#6E6F76]">GNDEC BIDAR • VTU</span>
-                    </div>
+                          {studioPreviewTab === 'escrow' && (
+                            <div className="space-y-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                                <div>
+                                  <span className="studio-mono-label text-[#0ea5e9]">TRUSTED HANDOVER</span>
+                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                    24-Hour OTP Meetup Verification
+                                  </h3>
+                                </div>
+                                <span className="badge-condition rental-tag">{DROPZONES.length} Dropzones</span>
+                              </div>
+                              <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-4">
+                                <EscrowProgressBar status="Accepted (OTP Sent)" />
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                                  {DROPZONES.slice(0, 3).map((spot) => (
+                                    <div key={spot} className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs text-gray-200 font-medium">
+                                      {spot}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
-                      <div className="border-t border-[rgba(13,13,15,0.12)]">
-                        {[
-                          { k: 'Active Campus Listings', v: `${liveListingsSource.length} LIVE` },
-                          { k: 'Lost & Found Bulletin', v: `${liveLfSource.length} POSTS` },
-                          { k: 'VTU CSE 5th Sem Tracks', v: `${vtuSubjects.length} COURSES` },
-                          { k: 'Safe Meetup Dropzones', v: `${DROPZONES.length} LOCATIONS` },
-                          { k: 'Escrow Handover TTL', v: '24 HOURS' },
-                        ].map((row) => (
-                          <div key={row.k} className="py-4 border-b border-[rgba(13,13,15,0.12)] flex items-baseline justify-between gap-4">
-                            <span className="text-sm sm:text-base text-[#0D0D0F] font-medium">{row.k}</span>
-                            <span className="font-mono-tech text-[#43444A] tabular-nums">{row.v}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="border-t border-[rgba(13,13,15,0.12)]">
-                        {[
-                          { k: 'Frontend Runtime', v: 'REACT + VITE (WORKERS)' },
-                          { k: 'Backend Engine', v: 'FASTAPI + SQLITE' },
-                          { k: 'Valuation Model', v: 'SCIKIT-LEARN + FALLBACK' },
-                          { k: 'Realtime Messaging', v: 'WEBSOCKET + REST' },
-                          { k: 'Stale Listing Expiry', v: '30 DAYS AUTO' },
-                        ].map((row) => (
-                          <div key={row.k} className="py-4 border-b border-[rgba(13,13,15,0.12)] flex items-baseline justify-between gap-4">
-                            <span className="text-sm sm:text-base text-[#0D0D0F] font-medium">{row.k}</span>
-                            <span className="font-mono-tech text-[#43444A] tabular-nums">{row.v}</span>
-                          </div>
-                        ))}
+                          {studioPreviewTab === 'academics' && (
+                            <div className="space-y-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                                <div>
+                                  <span className="studio-mono-label text-[#0ea5e9]">SYLLABUS ALIGNED</span>
+                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                    VTU CSE 5th Semester Tracks
+                                  </h3>
+                                </div>
+                                <button type="button" onClick={() => handlePrimaryNav('academics')} className="studio-gradient-btn !py-2 !px-4 !text-xs">
+                                  View Syllabus
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {vtuSubjects.slice(0, 4).map((sub) => (
+                                  <div key={sub.code} className="p-4 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 flex flex-col gap-1">
+                                    <span className="studio-mono-label text-[#0ea5e9]">{sub.code}</span>
+                                    <strong className="text-sm text-white">{sub.name}</strong>
+                                    <span className="text-xs text-gray-400">{sub.books[0]}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* SECTION 7: RUNTIME FIELD-SWAP PICKER & CLOSE SECTION */}
-                <section
-                  className="field-swap-section border-t border-[rgba(13,13,15,0.12)] pt-24 sm:pt-32 overflow-hidden"
-                  style={{
-                    backgroundColor: activeField.ground,
-                    color: activeField.ink,
-                  }}
-                >
-                  <div className="max-w-[1440px] mx-auto px-5 sm:px-8 space-y-12 reveal">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                      <div>
-                        <span className="font-mono-tech block mb-2" style={{ color: activeField.accent }}>
-                          06 / EXCHANGE MODE INSPECTOR
-                        </span>
-                        <h2 className="font-archivo font-black text-3xl sm:text-5xl tracking-[-0.04em] uppercase m-0">
-                          Inspect Campus &amp; City Modes
-                        </h2>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2.5">
-                        {Object.values(FIELD_VARIANTS).map((variant) => {
-                          const selected = fieldVariant === variant.id;
-                          return (
-                            <button
-                              key={variant.id}
-                              type="button"
-                              data-ground={variant.ground}
-                              data-ink={variant.ink}
-                              data-value={variant.code}
-                              onClick={() => setFieldVariant(variant.id)}
-                              className="pill-btn"
-                              style={{
-                                backgroundColor: selected ? activeField.ink : 'transparent',
-                                color: selected ? activeField.ground : 'inherit',
-                                borderColor: selected ? activeField.ink : 'color-mix(in srgb, currentColor 30%, transparent)',
-                              }}
-                            >
-                              {variant.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 field-swap-grid">
-                      <div className="py-6 md:pr-6 field-swap-cell">
-                        <span className="font-mono-tech block opacity-70">NETWORK SCOPE</span>
-                        <strong className="font-archivo font-extrabold text-xl sm:text-2xl block mt-2">
-                          {activeField.code}
-                        </strong>
-                      </div>
-                      <div className="py-6 md:px-6 field-swap-cell">
-                        <span className="font-mono-tech block opacity-70">COVERED ITEMS</span>
-                        <strong className="font-archivo font-extrabold text-xl sm:text-2xl block mt-2">
-                          {activeField.scope}
-                        </strong>
-                      </div>
-                      <div className="py-6 md:pl-6 field-swap-cell">
-                        <span className="font-mono-tech block opacity-70">VERIFICATION</span>
-                        <strong className="font-archivo font-extrabold text-xl sm:text-2xl block mt-2" style={{ color: activeField.accent }}>
-                          {activeField.window}
-                        </strong>
-                      </div>
-                    </div>
-
-                    {/* Close Block */}
-                    <div
-                      className="pt-14 flex flex-col md:flex-row md:items-end justify-between gap-8"
-                      style={{ borderTop: '1px solid color-mix(in srgb, currentColor 16%, transparent)' }}
-                    >
-                      <div className="space-y-3 max-w-xl">
-                        <h3 className="font-archivo font-black text-2xl sm:text-4xl tracking-[-0.03em] uppercase m-0">
-                          Ready to circulate your semester shelf?
-                        </h3>
-                        <p className="font-mono-tech opacity-70 m-0">
-                          GNDEC BIDAR • PEER-TO-PEER ESCROW • ZERO PLATFORM COMMISSION
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
-                            setCurrentPage('login');
-                          }}
-                          className="pill-btn"
-                          style={{
-                            backgroundColor: activeField.ink,
-                            color: activeField.ground,
-                            borderColor: activeField.ink,
-                          }}
-                        >
-                          Enter Student Portal
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
-                            setCurrentPage('about');
-                          }}
-                          className="pill-btn pill-btn-outline"
-                        >
-                          About EcoSwap
-                        </button>
-                      </div>
-                    </div>
-
-                    <div
-                      className="pt-6 pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono-tech opacity-70"
-                      style={{ borderTop: '1px solid color-mix(in srgb, currentColor 16%, transparent)' }}
-                    >
-                      <p className="m-0">Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar</p>
-                      <div className="flex items-center gap-5">
-                        <button type="button" onClick={() => handlePrimaryNav('swap')} className="tech-nav-link">Marketplace</button>
-                        <button type="button" onClick={() => handlePrimaryNav('academics')} className="tech-nav-link">Academics</button>
-                        <button type="button" onClick={() => handlePrimaryNav('lostfound')} className="tech-nav-link">Lost &amp; Found</button>
-                      </div>
-                    </div>
+                {/* 4. 3-COLUMN GLOW-BORDER GLASS FEATURES GRID */}
+                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 py-16">
+                  <div className="mb-12 reveal-up">
+                    <span className="studio-mono-label text-[#8B5CF6] block mb-3">PLATFORM CAPABILITIES</span>
+                    <h2 className="studio-section-header text-white m-0 uppercase">Built For Campus</h2>
                   </div>
 
-                  {/* Full-width bottom wordmark cropped by bottom edge */}
-                  <div aria-hidden="true" className="w-full overflow-hidden select-none pt-2">
-                    <div
-                      className="font-archivo font-black text-center whitespace-nowrap"
-                      style={{
-                        fontSize: 'clamp(84px, 19.5vw, 300px)',
-                        lineHeight: 0.78,
-                        letterSpacing: '-0.055em',
-                        transform: 'translateY(0.19em)',
-                      }}
-                    >
-                      ECOSWAP
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <article className="studio-feature-card reveal-up space-y-5">
+                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                        <Package className="w-7 h-7 text-[#0ea5e9]" />
+                      </div>
+                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                        Peer-to-Peer Barter &amp; Add-Ons
+                      </h3>
+                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                        Trade textbooks, calculators, electronics, batteries, and clothes across on-campus and off-campus listings with ML-estimated fair value and optional credit deltas.
+                      </p>
+                    </article>
+
+                    <article className="studio-feature-card reveal-up space-y-5">
+                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                        <MessageCircle className="w-7 h-7 text-[#8B5CF6]" />
+                      </div>
+                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                        24-Hour OTP Escrow &amp; Bargaining Chat
+                      </h3>
+                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                        Negotiate directly in real-time WebSocket chat, lock campus dropzones, agree on escrow terms, and verify handover using a 24-hour 4-digit buyer OTP.
+                      </p>
+                    </article>
+
+                    <article className="studio-feature-card reveal-up space-y-5">
+                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                        <BookOpen className="w-7 h-7 text-[#0ea5e9]" />
+                      </div>
+                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                        VTU Syllabus, Lost &amp; Found &amp; EcoBot AI
+                      </h3>
+                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                        Filter by VTU course codes like BCS501–BCS515D, bundle semester references, pin lost or found items, and ask EcoBot AI for instant swap guidance.
+                      </p>
+                    </article>
                   </div>
                 </section>
-              </>
+
+                {/* 5. LARGE-SCALE CTA & FOOTER */}
+                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 pt-12 pb-16">
+                  <div className="studio-feature-card text-center py-16 px-6 sm:px-12 relative overflow-hidden reveal-up">
+                    <span className="studio-mono-label text-[#0ea5e9] block mb-4">GNDEC BIDAR • VTU 5TH SEMESTER MINI-PROJECT</span>
+                    <h2 className="studio-section-header text-white m-0 uppercase">
+                      <span className="shimmer-headline">Start Swapping</span>
+                    </h2>
+                    <p className="studio-body-copy max-w-2xl mx-auto mt-6 mb-10">
+                      Sign in with your campus account to publish listings, inspect real-time offers, and complete verified peer swaps with zero platform fees.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                          setCurrentPage('login');
+                        }}
+                        className="studio-gradient-btn"
+                      >
+                        Enter Student Portal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
+                          setCurrentPage('about');
+                        }}
+                        className="studio-glass-btn"
+                      >
+                        <Info className="w-4 h-4 text-[#0ea5e9]" />
+                        <span>About EcoSwap</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <footer className="mt-16 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p className="studio-mono-label text-gray-400 m-0">
+                      Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar
+                    </p>
+                    <div className="flex items-center gap-6">
+                      <button type="button" onClick={() => handlePrimaryNav('swap')} className="studio-nav-link">Marketplace</button>
+                      <button type="button" onClick={() => handlePrimaryNav('academics')} className="studio-nav-link">Academics</button>
+                      <button type="button" onClick={() => { if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about'); setCurrentPage('about'); }} className="studio-nav-link">About</button>
+                    </div>
+                  </footer>
+                </section>
+              </div>
             )}
             </div>
           </div>
@@ -2180,7 +1954,7 @@ function App() {
         {isLoggedIn && (
           <nav
             aria-label="Primary Mobile Navigation"
-            className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#EFEFEE]/95 backdrop-blur-md border-t border-[rgba(13,13,15,0.12)]"
+            className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10"
             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
             <div className="h-16 flex items-center justify-around px-1">
@@ -2188,7 +1962,7 @@ function App() {
                 type="button"
                 onClick={() => switchTab('dashboard')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'dashboard' ? 'text-[#2F5BFF]' : 'text-[#6E6F76] hover:text-[#0D0D0F]'
+                  homeTab === 'dashboard' ? 'text-[#0ea5e9]' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <Home className="w-5 h-5 shrink-0" />
@@ -2201,7 +1975,7 @@ function App() {
                 type="button"
                 onClick={() => switchTab('swap')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'swap' ? 'text-[#2F5BFF]' : 'text-[#6E6F76] hover:text-[#0D0D0F]'
+                  homeTab === 'swap' ? 'text-[#0ea5e9]' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <ShoppingBag className="w-5 h-5 shrink-0" />
@@ -2216,15 +1990,15 @@ function App() {
                 className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full"
               >
                 <span
-                  className={`flex items-center justify-center w-10 h-8 rounded-full bg-[#0D0D0F] text-[#EFEFEE] transition-transform active:scale-95 ${
-                    homeTab === 'sell' ? 'ring-1 ring-[#2F5BFF]' : ''
+                  className={`flex items-center justify-center w-10 h-8 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.45)] transition-transform active:scale-95 ${
+                    homeTab === 'sell' ? 'ring-2 ring-[#0ea5e9]/60' : ''
                   }`}
                 >
                   <Plus className="w-5 h-5 stroke-[2.5]" />
                 </span>
                 <span
                   className={`text-[11px] leading-tight font-medium truncate whitespace-nowrap max-w-full ${
-                    homeTab === 'sell' ? 'text-[#2F5BFF]' : 'text-[#0D0D0F]'
+                    homeTab === 'sell' ? 'text-[#0ea5e9]' : 'text-white'
                   }`}
                 >
                   List Item
@@ -2235,13 +2009,13 @@ function App() {
                 type="button"
                 onClick={() => switchTab('messages')}
                 className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'messages' ? 'text-[#2F5BFF]' : 'text-[#6E6F76] hover:text-[#0D0D0F]'
+                  homeTab === 'messages' ? 'text-[#0ea5e9]' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <div className="relative">
                   <MessageCircle className="w-5 h-5 shrink-0" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#0D0D0F] text-[#EFEFEE] text-[9px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#8B5CF6] text-white text-[9px] font-bold flex items-center justify-center">
                       {unreadCount}
                     </span>
                   )}
@@ -2255,7 +2029,7 @@ function App() {
                 type="button"
                 onClick={() => switchTab('askai')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'askai' ? 'text-[#2F5BFF]' : 'text-[#6E6F76] hover:text-[#0D0D0F]'
+                  homeTab === 'askai' ? 'text-[#0ea5e9]' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <Sparkles className="w-5 h-5 shrink-0" />
@@ -2269,20 +2043,20 @@ function App() {
 
         {isLoggedIn && moreDrawerOpen && (
           <div
-            className="fixed inset-0 z-50 md:hidden bg-[#0D0D0F]/75 backdrop-blur-sm flex items-end"
+            className="fixed inset-0 z-50 md:hidden bg-[#0a0a0f]/80 backdrop-blur-md flex items-end"
             onClick={() => setMoreDrawerOpen(false)}
           >
             <div
-              className="w-full border-t border-[#0D0D0F] bg-[#EFEFEE] p-6 pb-8 space-y-4"
+              className="w-full rounded-t-[2rem] border-t border-white/15 bg-[#14141d]/95 p-6 pb-8 space-y-4"
               style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-[rgba(13,13,15,0.12)]">
-                <h3 className="font-mono-tech text-[#0D0D0F] m-0">Campus Utilities &amp; More</h3>
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <h3 className="studio-mono-label text-[#0ea5e9] m-0">Campus Utilities &amp; More</h3>
                 <button
                   type="button"
                   onClick={() => setMoreDrawerOpen(false)}
-                  className="p-2 border border-[#0D0D0F]/25 bg-[#E4E4E2] text-[#0D0D0F]"
+                  className="p-2 rounded-full border border-white/15 bg-white/5 text-white"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2291,49 +2065,49 @@ function App() {
                 <button
                   type="button"
                   onClick={() => switchTab('academics')}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <BookOpen className="w-4 h-4 text-[#2F5BFF] shrink-0" />
+                  <BookOpen className="w-4 h-4 text-[#0ea5e9] shrink-0" />
                   <span>Academics</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchTab('bundles')}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <Package className="w-4 h-4 text-[#0D0D0F] shrink-0" />
+                  <Package className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>Bundles</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchTab('lostfound')}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <Search className="w-4 h-4 text-[#2F5BFF] shrink-0" />
+                  <Search className="w-4 h-4 text-[#0ea5e9] shrink-0" />
                   <span>Lost &amp; Found</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setHistoryModalOpen(true); }}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <History className="w-4 h-4 text-[#0D0D0F] shrink-0" />
+                  <History className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>History ({swapHistory.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setProfileModalOpen(true); }}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <Settings className="w-4 h-4 text-[#2F5BFF] shrink-0" />
+                  <Settings className="w-4 h-4 text-[#0ea5e9] shrink-0" />
                   <span>Profile</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setCurrentPage('about'); }}
-                  className="flex items-center gap-2.5 p-3.5 bg-[#E4E4E2] border border-[#0D0D0F]/15 text-left font-mono-tech text-[#0D0D0F]"
+                  className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 text-left studio-mono-label text-white"
                 >
-                  <Info className="w-4 h-4 text-[#0D0D0F] shrink-0" />
+                  <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>About</span>
                 </button>
               </div>
@@ -2343,25 +2117,25 @@ function App() {
 
         {/* SWAP HISTORY MODAL */}
         {historyModalOpen && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', margin: 0 }}>
               <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
-                <h2 className="font-archivo font-black uppercase">Completed Swap History</h2>
-                <button className="pill-btn pill-btn-outline" onClick={() => setHistoryModalOpen(false)}>Close</button>
+                <h2 className="font-display-cabinet text-white uppercase">Completed Swap History</h2>
+                <button type="button" className="studio-glass-btn !py-2 !px-4 !text-xs" onClick={() => setHistoryModalOpen(false)}>Close</button>
               </div>
-              <p style={{color: 'var(--ink-2)', fontSize: '13px', marginBottom: '20px'}}>All verified successful trades and handovers completed on campus.</p>
+              <p style={{color: '#9CA3AF', fontSize: '13px', marginBottom: '20px'}}>All verified successful trades and handovers completed on campus.</p>
               {swapHistory.length === 0 ? (
                 <div className="empty-state" style={{padding: '30px'}}><div className="empty-state-icon">📦</div><h3>No Completed Swaps Yet</h3><p>Complete a verified escrow handover to build your swap history.</p></div>
               ) : (
-                <div style={{borderTop: '1px solid var(--hairline)'}}>
+                <div style={{borderTop: '1px solid rgba(255, 255, 255, 0.1)'}}>
                   {swapHistory.map((h, i) => (
-                    <div key={i} style={{padding: '16px 0', borderBottom: '1px solid var(--hairline)'}}>
+                    <div key={i} style={{padding: '16px 0', borderBottom: '1px solid rgba(255, 255, 255, 0.08)'}}>
                       <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '6px'}}>
-                        <strong>{h.item}</strong>
-                        <span className="font-mono-tech" style={{color: (h.status || '').toLowerCase().includes('completed') ? '#0D0D0F' : '#2F5BFF'}}>{h.status || 'Verified'}</span>
+                        <strong style={{color: '#FFFFFF'}}>{h.item}</strong>
+                        <span className="studio-mono-label" style={{color: (h.status || '').toLowerCase().includes('completed') ? '#10b981' : '#0ea5e9'}}>{h.status || 'Verified'}</span>
                       </div>
-                      <p style={{fontSize: '13px', color: 'var(--ink-2)', margin: '2px 0'}}>Partner: {h.peer} • Meetup: {h.meetup} ({h.meetup_time})</p>
-                      <span className="font-mono-tech" style={{color: 'var(--muted)'}}>{h.time}</span>
+                      <p style={{fontSize: '13px', color: '#9CA3AF', margin: '2px 0'}}>Partner: {h.peer} • Meetup: {h.meetup} ({h.meetup_time})</p>
+                      <span className="studio-mono-label" style={{color: '#6B7280'}}>{h.time}</span>
                     </div>
                   ))}
                 </div>
@@ -2372,10 +2146,10 @@ function App() {
 
         {/* PROFILE SEMESTER UPDATE MODAL */}
         {profileModalOpen && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '440px', margin: 0 }}>
-              <h2 className="font-archivo font-black uppercase">Update Academic Profile</h2>
-              <p style={{color: 'var(--ink-2)', fontSize: '13px', marginBottom: '20px'}}>Update your semester every 6 months to sync curriculum and book recommendations.</p>
+              <h2 className="font-display-cabinet text-white uppercase">Update Academic Profile</h2>
+              <p style={{color: '#9CA3AF', fontSize: '13px', marginBottom: '20px'}}>Update your semester every 6 months to sync curriculum and book recommendations.</p>
               <form onSubmit={handleProfileUpdate} className="form-grid" style={{marginTop: 0}}>
                 <div className="input-group">
                   <label>Current Branch / Course</label>
@@ -2403,19 +2177,19 @@ function App() {
         )}
 
         {modalOpen && targetItem && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', margin: 0 }}>
-              <div style={{background: '#E4E4E2', color: '#2F5BFF', border: '1px solid var(--hairline)', padding: '10px 14px', marginBottom: '16px', fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.12em'}}>Escrow Protection: Verify at meetup.</div>
-              <h2 className="font-archivo font-black uppercase" style={{marginBottom: '8px'}}>Trade Equalizer &amp; Meetup Scheduler</h2>
-              <p style={{color: 'var(--ink-2)', fontSize: '14px', marginBottom: '20px'}}>Target: <strong style={{color: '#0D0D0F'}}>{targetItem.title}</strong> (₹{targetItem.estimated_value})</p>
+              <div className="studio-mono-label" style={{background: 'rgba(14, 165, 233, 0.12)', color: '#0ea5e9', border: '1px solid rgba(14, 165, 233, 0.3)', borderRadius: '9999px', padding: '10px 14px', marginBottom: '16px'}}>Escrow Protection: Verify at meetup.</div>
+              <h2 className="font-display-cabinet text-white uppercase" style={{marginBottom: '8px'}}>Trade Equalizer &amp; Meetup Scheduler</h2>
+              <p style={{color: '#9CA3AF', fontSize: '14px', marginBottom: '20px'}}>Target: <strong style={{color: '#FFFFFF'}}>{targetItem.title}</strong> (₹{targetItem.estimated_value})</p>
               
-              <h4 className="font-mono-tech" style={{marginBottom: '12px', color: '#0D0D0F'}}>1. Bundle Your Items</h4>
+              <h4 className="studio-mono-label" style={{marginBottom: '12px', color: '#0ea5e9'}}>1. Bundle Your Items</h4>
               <div style={{ display: 'grid', gap: '8px', marginBottom: '24px', maxHeight: '180px', overflowY: 'auto' }}>
                 {myInventory.map(item => (
-                  <label key={item.id} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', background: '#E4E4E2', border: '1px solid var(--hairline)' }}>
+                  <label key={item.id} style={{ padding: '12px 16px', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', background: 'rgba(10, 10, 15, 0.72)', border: '1px solid rgba(255, 255, 255, 0.08)', color: '#FFFFFF' }}>
                     <input type="checkbox" style={{width: '18px', height: '18px'}} onChange={() => toggleMyItem(item)} checked={!!selectedMyItems.find(i => i.id === item.id)} />
                     <span style={{flex: 1, fontSize: '15px'}}>{item.title}</span>
-                    <strong>₹{item.value}</strong>
+                    <strong style={{color: '#0ea5e9'}}>₹{item.value}</strong>
                   </label>
                 ))}
               </div>
@@ -2439,15 +2213,15 @@ function App() {
         )}
 
         {termsModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', margin: 0 }}>
-              <h2 className="font-archivo font-black uppercase" style={{marginBottom: '12px'}}>Campus Escrow Terms &amp; Conditions (24h Handover)</h2>
-              <div style={{background: '#E4E4E2', padding: '16px', fontSize: '13px', lineHeight: '1.6', color: 'var(--ink-2)', marginBottom: '20px', maxHeight: '200px', overflowY: 'auto', border: '1px solid var(--hairline)'}}>
-                <p><strong style={{color: '#0D0D0F'}}>1. Final Sale / Final Swap:</strong> Once an escrow swap deal is accepted, verified via OTP within 24 hours, and completed at the meetup zone, items are <strong style={{color: '#0D0D0F'}}>non-returnable and non-refundable</strong>.</p>
-                <p style={{marginTop: '8px'}}><strong style={{color: '#0D0D0F'}}>2. 24-Hour Expiry Window:</strong> The meetup and verification OTP must be completed within 24 hours of deal acceptance, or the deal automatically expires.</p>
-                <p style={{marginTop: '8px'}}><strong style={{color: '#0D0D0F'}}>3. Zero Ghosting Policy:</strong> Failure to show up at the scheduled meetup results in an automatic campus rating penalty and Eco-Credit deduction.</p>
+              <h2 className="font-display-cabinet text-white uppercase" style={{marginBottom: '12px'}}>Campus Escrow Terms &amp; Conditions (24h Handover)</h2>
+              <div style={{background: 'rgba(10, 10, 15, 0.72)', padding: '16px', borderRadius: '16px', fontSize: '13px', lineHeight: '1.6', color: '#D1D5DB', marginBottom: '20px', maxHeight: '200px', overflowY: 'auto', border: '1px solid rgba(255, 255, 255, 0.08)'}}>
+                <p><strong style={{color: '#FFFFFF'}}>1. Final Sale / Final Swap:</strong> Once an escrow swap deal is accepted, verified via OTP within 24 hours, and completed at the meetup zone, items are <strong style={{color: '#FFFFFF'}}>non-returnable and non-refundable</strong>.</p>
+                <p style={{marginTop: '8px'}}><strong style={{color: '#FFFFFF'}}>2. 24-Hour Expiry Window:</strong> The meetup and verification OTP must be completed within 24 hours of deal acceptance, or the deal automatically expires.</p>
+                <p style={{marginTop: '8px'}}><strong style={{color: '#FFFFFF'}}>3. Zero Ghosting Policy:</strong> Failure to show up at the scheduled meetup results in an automatic campus rating penalty and Eco-Credit deduction.</p>
               </div>
-              <label style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', cursor: 'pointer', fontSize: '14px'}}>
+              <label style={{display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', cursor: 'pointer', fontSize: '14px', color: '#E5E7EB'}}>
                 <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} style={{width: '18px', height: '18px'}} />
                 <span>I agree to the strict Campus Terms &amp; Conditions</span>
               </label>
@@ -2460,10 +2234,10 @@ function App() {
         )}
 
         {rejectModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '420px', margin: 0 }}>
-              <h2 className="font-archivo font-black uppercase" style={{marginBottom: '12px', color: '#2F5BFF'}}>Reject Swap Offer</h2>
-              <p style={{color: 'var(--ink-2)', fontSize: '13px', marginBottom: '16px'}}>Provide a note explaining why the offer was rejected.</p>
+              <h2 className="font-display-cabinet uppercase" style={{marginBottom: '12px', color: '#f87171'}}>Reject Swap Offer</h2>
+              <p style={{color: '#9CA3AF', fontSize: '13px', marginBottom: '16px'}}>Provide a note explaining why the offer was rejected.</p>
               <textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} className="text-input" style={{height: '100px', marginBottom: '20px'}} placeholder="e.g., I want to swap it for more money or item expectations were not met." />
               <div style={{display: 'flex', gap: '12px'}}>
                 <button onClick={() => setRejectModalOpen(false)} className="submit-btn btn-outline" style={{flex: 1}}>Cancel</button>
@@ -2474,18 +2248,18 @@ function App() {
         )}
 
         {otpModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(13, 13, 15, 0.75)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(10, 10, 15, 0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
             <div className="card" style={{ width: '90%', maxWidth: '420px', textAlign: 'center', margin: 0 }}>
               <span style={{fontSize: '36px'}}>🔐</span>
-              <h2 className="font-archivo font-black uppercase" style={{margin: '12px 0 8px 0'}}>24-Hour Meetup Handover OTP</h2>
-              <p style={{color: 'var(--ink-2)', fontSize: '14px', marginBottom: '20px'}}>
+              <h2 className="font-display-cabinet text-white uppercase" style={{margin: '12px 0 8px 0'}}>24-Hour Meetup Handover OTP</h2>
+              <p style={{color: '#9CA3AF', fontSize: '14px', marginBottom: '20px'}}>
                 {selectedSwapForTerms.sender_id === user.user_id 
                   ? "You (Buyer) received this secure OTP. Meet the seller at the scheduled time/spot, inspect the item, and give this code to the seller to complete the trade." 
                   : "Enter the 4-digit OTP provided by the buyer after physical inspection to complete and close the deal."}
               </p>
               
               {selectedSwapForTerms.sender_id === user.user_id && selectedSwapForTerms.otp && (
-                <div style={{background: '#E4E4E2', border: '1px solid var(--hairline)', padding: '16px', fontFamily: "'IBM Plex Mono', monospace", fontSize: '28px', fontWeight: '500', letterSpacing: '6px', color: '#2F5BFF', marginBottom: '20px'}}>
+                <div style={{background: 'rgba(10, 10, 15, 0.8)', border: '1px solid rgba(14, 165, 233, 0.4)', borderRadius: '16px', padding: '16px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '28px', fontWeight: '700', letterSpacing: '6px', color: '#0ea5e9', marginBottom: '20px'}}>
                   {selectedSwapForTerms.otp}
                 </div>
               )}
@@ -2506,27 +2280,27 @@ function App() {
 
         {currentPage === 'about' && (
           <div className="card" style={{ textAlign: 'center', padding: '56px 32px', maxWidth: '800px', margin: '0 auto' }}>
-            <h1 className="font-archivo font-black uppercase" style={{fontSize: '32px', marginBottom: '16px'}}>About EcoSwap</h1>
-            <p style={{ fontSize: '16px', color: 'var(--ink-2)', lineHeight: '1.7', marginBottom: '24px' }}>
+            <h1 className="font-display-cabinet shimmer-headline uppercase" style={{fontSize: '36px', marginBottom: '16px'}}>About EcoSwap</h1>
+            <p style={{ fontSize: '16px', color: '#D1D5DB', lineHeight: '1.7', marginBottom: '24px' }}>
               Eco Swap is a multi-campus circular economy platform that connects students based on their specific college campus, 
               course, and semester curriculum, providing automated semester book bundling, ghost-listing 30-day expiration protection, and zero-cash peer exchanges.
             </p>
 
             <div style={{ marginBottom: '32px' }}>
-              <h3 className="font-mono-tech" style={{ marginBottom: '12px', color: '#2F5BFF' }}>System Architecture &amp; Stack</h3>
-              <img src="/architecture.jpeg" alt="EcoSwap System Architecture" style={{ width: '100%', border: '1px solid var(--hairline)' }} />
+              <h3 className="studio-mono-label" style={{ marginBottom: '12px', color: '#0ea5e9' }}>System Architecture &amp; Stack</h3>
+              <img src="/architecture.jpeg" alt="EcoSwap System Architecture" style={{ width: '100%', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)' }} />
             </div>
 
             <div style={{ marginBottom: '32px' }}>
-              <h3 className="font-mono-tech" style={{ marginBottom: '12px', color: '#0D0D0F' }}>Student Community &amp; Peer Exchange</h3>
-              <img src="/community.jpeg" alt="Students exchanging books" style={{ width: '100%', border: '1px solid var(--hairline)' }} />
+              <h3 className="studio-mono-label" style={{ marginBottom: '12px', color: '#8B5CF6' }}>Student Community &amp; Peer Exchange</h3>
+              <img src="/community.jpeg" alt="Students exchanging books" style={{ width: '100%', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)' }} />
             </div>
 
-            <div style={{ marginTop: '24px', padding: '24px', background: '#E4E4E2', border: '1px solid var(--hairline)', textAlign: 'left' }}>
-              <h3 className="font-mono-tech" style={{color: '#2F5BFF', marginBottom: '12px'}}>Project Details</h3>
-              <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Developer:</strong> Vinaykumar</p>
-              <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Institution:</strong> GNDEC Bidar</p>
-              <p style={{fontSize: '14px'}}><strong>Tech Stack:</strong> React, FastAPI, SQLite, Google GenAI (Gemini)</p>
+            <div style={{ marginTop: '24px', padding: '24px', borderRadius: '20px', background: 'rgba(10, 10, 15, 0.72)', border: '1px solid rgba(255, 255, 255, 0.1)', textAlign: 'left' }}>
+              <h3 className="studio-mono-label" style={{color: '#0ea5e9', marginBottom: '12px'}}>Project Details</h3>
+              <p style={{marginBottom: '8px', fontSize: '14px', color: '#E5E7EB'}}><strong>Developer:</strong> Vinaykumar</p>
+              <p style={{marginBottom: '8px', fontSize: '14px', color: '#E5E7EB'}}><strong>Institution:</strong> GNDEC Bidar</p>
+              <p style={{fontSize: '14px', color: '#E5E7EB'}}><strong>Tech Stack:</strong> React, FastAPI, SQLite, Google GenAI (Gemini)</p>
             </div>
           </div>
         )}
@@ -2546,8 +2320,8 @@ function App() {
 
         {currentPage === 'login' && (
           <div className="card" style={{ maxWidth: '480px', margin: '0 auto' }}>
-            <h1 style={{textAlign: 'center', marginBottom: '8px', fontSize: '24px', fontWeight: '800'}}>{authMode === 'login' ? 'EcoSwap Student Portal' : 'Register EcoSwap Account'}</h1>
-            <p style={{textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', marginBottom: '24px'}}>Multi-Campus Network</p>
+            <h1 className="font-display-cabinet text-white uppercase" style={{textAlign: 'center', marginBottom: '8px', fontSize: '26px'}}>{authMode === 'login' ? 'EcoSwap Student Portal' : 'Register EcoSwap Account'}</h1>
+            <p className="studio-mono-label text-[#0ea5e9]" style={{textAlign: 'center', marginBottom: '24px'}}>Multi-Campus Network</p>
 
             <form onSubmit={handleAuthSubmit} className="form-grid" style={{marginTop: 0}}>
               {authMode === 'register' && (
@@ -2634,7 +2408,7 @@ function App() {
               <button type="submit" className="submit-btn">{authMode === 'login' ? 'Access Portal' : 'Register Account'}</button>
             </form>
             
-            <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', cursor: 'pointer', color: '#2F5BFF', fontWeight: '700' }} onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
+            <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', cursor: 'pointer', color: '#0ea5e9', fontWeight: '700' }} onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
               {authMode === 'login' ? "New student? Register here." : "Already have an account? Log in."}
             </p>
           </div>
@@ -2642,28 +2416,13 @@ function App() {
       </main>
 
       {(isLoggedIn || currentPage !== 'home') && (
-        <footer className="bg-[#EFEFEE] border-t border-[rgba(13,13,15,0.12)] pt-12 overflow-hidden">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 space-y-8">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono-tech text-[#43444A]">
-              <p className="m-0">Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar</p>
-              <div className="flex items-center gap-5">
-                <button type="button" onClick={() => handlePrimaryNav('swap')} className="tech-nav-link">Marketplace</button>
-                <button type="button" onClick={() => handlePrimaryNav('academics')} className="tech-nav-link">Academics</button>
-                <button type="button" onClick={() => { if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about'); setCurrentPage('about'); }} className="tech-nav-link">About</button>
-              </div>
-            </div>
-          </div>
-          <div aria-hidden="true" className="w-full overflow-hidden select-none pt-2">
-            <div
-              className="font-archivo font-black text-center text-[#0D0D0F] whitespace-nowrap"
-              style={{
-                fontSize: 'clamp(84px, 19.5vw, 300px)',
-                lineHeight: 0.78,
-                letterSpacing: '-0.055em',
-                transform: 'translateY(0.19em)',
-              }}
-            >
-              ECOSWAP
+        <footer className="relative z-10 border-t border-white/10 py-10 px-5 sm:px-8">
+          <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="studio-mono-label text-gray-400 m-0">Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar</p>
+            <div className="flex items-center gap-6">
+              <button type="button" onClick={() => handlePrimaryNav('swap')} className="studio-nav-link">Marketplace</button>
+              <button type="button" onClick={() => handlePrimaryNav('academics')} className="studio-nav-link">Academics</button>
+              <button type="button" onClick={() => { if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about'); setCurrentPage('about'); }} className="studio-nav-link">About</button>
             </div>
           </div>
         </footer>
