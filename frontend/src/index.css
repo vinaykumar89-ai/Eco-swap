@@ -4,9 +4,9 @@
 
 html,
 body {
-  background-color: #0A0C0E;
-  color: #EDE7DC;
-  font-family: 'Sora', system-ui, -apple-system, sans-serif;
+  background-color: #050505;
+  color: #FFFFFF;
+  font-family: 'Aspekta', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   scroll-behavior: smooth;
 }
 
@@ -16,14 +16,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0A0C0E;
+  background: #050505;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(237, 231, 220, 0.2);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(237, 231, 220, 0.36);
+  background: rgba(255, 255, 255, 0.35);
 }

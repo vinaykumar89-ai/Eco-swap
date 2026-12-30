@@ -14,19 +14,16 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
   ];
 
   return (
-    <section className="bg-[#101317] border border-[rgba(237,231,220,0.13)] rounded-xl max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
-      <div className="mx-auto w-14 h-14 rounded-lg bg-[#0A0C0E] border border-[rgba(237,231,220,0.13)] flex items-center justify-center text-[#E8913C]">
+    <section className="bg-[#111111] border border-white/10 backdrop-blur-md rounded-2xl max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
+      <div className="mx-auto w-14 h-14 rounded-xl bg-[#050505] border border-white/10 flex items-center justify-center text-[#EC4899]">
         <AlertTriangle className="w-6 h-6" />
       </div>
       <div>
-        <span className="inline-flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.15em] text-[#E8913C]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#E8913C]" />
-          404 • Not Found
-        </span>
-        <h1 className="font-syne font-bold text-4xl md:text-5xl tracking-[-0.03em] text-[#EDE7DC] mt-3 leading-none">
+        <span className="secondary-label text-[#06B6D4]">404 • Not Found</span>
+        <h1 className="font-black text-4xl md:text-5xl uppercase tracking-tight text-white mt-3 leading-none">
           Page Not Found on EcoSwap
         </h1>
-        <p className="text-[#9EA5A8] text-sm md:text-base mt-3 max-w-md mx-auto">
+        <p className="text-[#999999] text-sm md:text-base font-light mt-3 max-w-md mx-auto">
           The route you requested does not exist or may have moved. Return to EcoSwap below.
         </p>
       </div>
@@ -41,10 +38,10 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
               key={sec.label}
               type="button"
               onClick={() => onNavigate(targetPage, sec.tab, targetPath)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-[10.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] transition-transform hover:scale-[1.02] cursor-pointer ${
                 sec.tab === 'dashboard'
-                  ? 'bg-[#EDE7DC] text-[#0A0C0E]'
-                  : 'bg-[#0A0C0E] border border-[rgba(237,231,220,0.13)] text-[#EDE7DC] hover:border-[#E8913C] hover:text-[#E8913C]'
+                  ? 'bg-gradient-to-r from-[#06B6D4] to-[#EC4899] text-white'
+                  : 'bg-white/5 border border-white/10 text-white hover:border-white/30'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
