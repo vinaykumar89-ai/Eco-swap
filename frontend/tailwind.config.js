@@ -7,18 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#050505',
-        cardDark: '#111111',
-        violetDeep: '#0B0216',
-        violetCard: '#1A0B2E',
-        violetGlow: '#7C3AED',
-        cyanCta: '#06B6D4',
-        pinkCta: '#EC4899',
-        mutedText: '#999999',
+        ground: '#EFEFEE',
+        stage: '#E4E4E2',
+        ink: '#0D0D0F',
+        ink2: '#43444A',
+        mutedInk: '#6E6F76',
+        signal: '#2F5BFF',
+        signalDark: '#7C97FF',
       },
       fontFamily: {
-        aspekta: ['Aspekta', 'Plus Jakarta Sans', 'Syne', 'Inter', 'sans-serif'],
-        sans: ['Aspekta', 'Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        archivo: ['Archivo', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'monospace'],
+        sans: ['Archivo', 'sans-serif'],
       },
     },
   },
