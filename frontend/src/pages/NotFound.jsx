@@ -14,17 +14,20 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
   ];
 
   return (
-    <section className="card max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
-      <div className="mx-auto w-16 h-16 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] flex items-center justify-center text-[#01472e]">
-        <AlertTriangle className="w-8 h-8" />
+    <section className="bg-[#101317] border border-[rgba(237,231,220,0.13)] rounded-xl max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
+      <div className="mx-auto w-14 h-14 rounded-lg bg-[#0A0C0E] border border-[rgba(237,231,220,0.13)] flex items-center justify-center text-[#E8913C]">
+        <AlertTriangle className="w-6 h-6" />
       </div>
       <div>
-        <span className="badge-condition giveaway-tag">404 • Not Found</span>
-        <h1 className="font-anton text-5xl md:text-6xl uppercase tracking-tight text-[#01472e] mt-4 leading-none">
+        <span className="inline-flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.15em] text-[#E8913C]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E8913C]" />
+          404 • Not Found
+        </span>
+        <h1 className="font-syne font-bold text-4xl md:text-5xl tracking-[-0.03em] text-[#EDE7DC] mt-3 leading-none">
           Page Not Found on EcoSwap
         </h1>
-        <p className="text-[#01472e]/75 text-sm md:text-base mt-3 max-w-md mx-auto">
-          The route you requested does not exist or may have moved. Jump back to the EcoSwap exchange below.
+        <p className="text-[#9EA5A8] text-sm md:text-base mt-3 max-w-md mx-auto">
+          The route you requested does not exist or may have moved. Return to EcoSwap below.
         </p>
       </div>
 
@@ -38,10 +41,10 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
               key={sec.label}
               type="button"
               onClick={() => onNavigate(targetPage, sec.tab, targetPath)}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-[10.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                 sec.tab === 'dashboard'
-                  ? 'bg-[#01472e] text-[#fefae0] shadow-forest'
-                  : 'bg-[#e9edc9] border border-[#a3b18a] text-[#01472e] hover:bg-[#01472e] hover:text-[#fefae0]'
+                  ? 'bg-[#EDE7DC] text-[#0A0C0E]'
+                  : 'bg-[#0A0C0E] border border-[rgba(237,231,220,0.13)] text-[#EDE7DC] hover:border-[#E8913C] hover:text-[#E8913C]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
