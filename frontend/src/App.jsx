@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info, ArrowUpRight, ShieldCheck, Cpu } from 'lucide-react';
 import './App.css';
 import AskAI from "./pages/AskAI";
 import NotFound from "./pages/NotFound";
 import EscrowProgressBar from "./components/EscrowProgressBar";
 import MiniProjectPosterModal from "./components/MiniProjectPosterModal";
-
-const VantaRiftBackdrop = lazy(() => import("./components/VantaRiftBackdrop"));
 
 const SWIPE_TABS = ['dashboard', 'swap', 'messages', 'askai'];
 const TAB_ORDER = ['dashboard', 'swap', 'sell', 'academics', 'bundles', 'lostfound', 'messages', 'askai'];
@@ -184,6 +182,9 @@ function App() {
   const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
   const [posterModalOpen, setPosterModalOpen] = useState(true);
   const [tabAnimDir, setTabAnimDir] = useState('fade');
+  const [parallaxY, setParallaxY] = useState(0);
+  const [alertEmail, setAlertEmail] = useState('');
+  const [alertSubscribed, setAlertSubscribed] = useState(false);
   const touchStartRef = useRef({ x: 0, y: 0, ignored: true });
   const touchCurrentRef = useRef({ x: 0, y: 0 });
   
@@ -253,6 +254,25 @@ function App() {
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return undefined;
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        setParallaxY(Math.min(60, window.scrollY * 0.05));
+        rafId = null;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const handleStateChange = (e) => {
@@ -779,55 +799,109 @@ function App() {
     0
   );
 
+  const navTabs = [
+    { id: 'dashboard', label: 'Home' },
+    { id: 'swap', label: 'Marketplace' },
+    { id: 'sell', label: 'List Item' },
+    { id: 'academics', label: 'Academics' },
+    { id: 'bundles', label: 'Bundles' },
+    { id: 'lostfound', label: 'Lost & Found' },
+    { id: 'messages', label: 'Chats' },
+    { id: 'askai', label: 'Ask AI' },
+  ];
+
+  const handlePrimaryNav = (tabId) => {
+    if (isLoggedIn) {
+      switchTab(tabId);
+      return;
+    }
+    if (tabId === 'dashboard') {
+      if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+      setCurrentPage('home');
+      return;
+    }
+    if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+    setCurrentPage('login');
+  };
+
+  const handleAlertSignup = (e) => {
+    e.preventDefault();
+    if (!alertEmail.trim()) return;
+    setAlertSubscribed(true);
+    setAlertEmail('');
+  };
+
   return (
     <div className="app-container">
-      <Suspense fallback={null}>
-        <VantaRiftBackdrop />
-      </Suspense>
-      <header className="header">
-        <div className="logo" onClick={() => { setCurrentPage('home'); setHomeTab('dashboard'); }}>EcoSwap <span style={{fontSize: '11px', background: 'var(--primary-light)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '12px', marginLeft: '6px'}}>Campus Network</span></div>
-        
-        {isLoggedIn && (
-          <div className="search-wrapper">
-            <span className="search-icon">🔍</span>
-            <input 
-              type="text" 
-              className="header-search" 
-              placeholder="Search Course Codes (e.g., BCS501)..." 
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onFocus={() => { if(searchQuery) setShowSuggestions(true); }}
-            />
-            {showSuggestions && filteredSuggestions.length > 0 && (
-              <div className="autocomplete-dropdown">
-                {filteredSuggestions.map((sug, idx) => (
-                  <div key={idx} className="autocomplete-item" onClick={() => { setSearchQuery(sug); setShowSuggestions(false); setCurrentPage('home'); setHomeTab('swap'); }}>
-                    <span>{sug}</span>
-                    <span style={{fontSize: '11px', color: 'var(--text-light)'}}>Syllabus Match</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        
-        <nav className="nav gap-2" style={{alignItems: 'center'}}>
-          <button className="nav-link" onClick={() => setDarkMode(!darkMode)} title="Toggle Dark Mode">{darkMode ? '☀️' : '🌙'}</button>
-          <button className="nav-link" onClick={() => setFinalsMode(!finalsMode)} title="Toggle Finals Mode">{finalsMode ? '🔥 Finals' : '📚 Normal'}</button>
-          <button onClick={() => setCurrentPage('about')} className={`nav-link hidden sm:inline-flex ${currentPage === 'about' ? 'active' : ''}`}>About</button>
-          
+      <svg className="noise-overlay" aria-hidden="true">
+        <filter id="ecoswap-noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#ecoswap-noise)" />
+      </svg>
+
+      <header className="editorial-navbar">
+        <button
+          type="button"
+          className="logo-wordmark"
+          onClick={() => {
+            if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+            setCurrentPage('home');
+            setHomeTab('dashboard');
+          }}
+        >
+          -ECOSWAP
+        </button>
+
+        <nav className="hidden lg:flex items-center gap-0.5 nav-pill-center" aria-label="Primary Editorial Navigation">
+          {navTabs.map((tab) => {
+            const isActive = currentPage === 'home' && (isLoggedIn ? homeTab === tab.id : tab.id === 'dashboard');
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handlePrimaryNav(tab.id)}
+                className={`nav-pill-link ${isActive ? 'active' : ''}`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
+              setCurrentPage('about');
+            }}
+            className={`utility-pill hidden sm:inline-flex ${currentPage === 'about' ? '!bg-[#01472e] !text-[#fefae0]' : ''}`}
+          >
+            About
+          </button>
+
           {isLoggedIn ? (
             <>
-              <span className="eco-badge hidden sm:inline-flex" onClick={() => switchTab('messages')} style={{cursor: 'pointer', position: 'relative'}}>
-                💬 Chat {unreadCount > 0 && <span style={{position: 'absolute', top: '-6px', right: '-6px', background: '#ef4444', color: 'white', borderRadius: '50%', padding: '2px 6px', fontSize: '10px'}}>{unreadCount}</span>}
+              <button
+                type="button"
+                className="utility-pill hidden sm:inline-flex"
+                onClick={() => switchTab('messages')}
+              >
+                <span>Chats</span>
+                <span className="count-white-pill">{unreadCount > 0 ? unreadCount : mySwaps.length}</span>
+              </button>
+
+              <span className="utility-pill hidden md:inline-flex" title="Eco-Credits">
+                <span>Credits</span>
+                <span className="count-white-pill">{user.eco_credits}</span>
               </span>
-              <span className="eco-badge">🪙 {user.eco_credits}</span>
-              
+
               <div className="account-dropdown-wrapper" ref={accountMenuRef}>
-                <button className="account-btn" onClick={() => setAccountMenuOpen(!accountMenuOpen)}>
+                <button type="button" className="account-btn" onClick={() => setAccountMenuOpen(!accountMenuOpen)}>
                   <div className="avatar">{getInitials(user.username)}</div>
-                  <span className="hidden sm:inline" style={{fontWeight: 600, fontSize: '14px', margin: '0 4px'}}>Account</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{transform: accountMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: 'var(--text-muted)'}}><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  <span className="hidden sm:inline">Account</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: accountMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 {accountMenuOpen && (
                   <div className="account-dropdown-menu">
@@ -839,28 +913,34 @@ function App() {
                     </div>
                     <div className="dropdown-divider"></div>
                     <div className="dropdown-group">
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('dashboard'); }}>
-                        <span className="dropdown-icon">👤</span> <span>View Dashboard</span>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('dashboard'); }}>
+                        <span className="dropdown-icon">👤</span> <span>Dashboard</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setProfileModalOpen(true); }}>
-                        <span className="dropdown-icon">⚙️</span> <span>Update Profile</span>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setProfileModalOpen(true); }}>
+                        <span className="dropdown-icon">⚙️</span> <span>Profile</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('academics'); }}>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('academics'); }}>
                         <span className="dropdown-icon">📚</span> <span>Academics</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('bundles'); }}>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('bundles'); }}>
                         <span className="dropdown-icon">📦</span> <span>Bundles</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('lostfound'); }}>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); switchTab('lostfound'); }}>
                         <span className="dropdown-icon">🔍</span> <span>Lost &amp; Found</span>
                       </button>
-                      <button className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setHistoryModalOpen(true); }}>
-                        <span className="dropdown-icon">📜</span> <span>Swap History ({swapHistory.length})</span>
+                      <button type="button" className="dropdown-item" onClick={() => { setAccountMenuOpen(false); setHistoryModalOpen(true); }}>
+                        <span className="dropdown-icon">📜</span> <span>History ({swapHistory.length})</span>
+                      </button>
+                      <button type="button" className="dropdown-item" onClick={() => setFinalsMode(!finalsMode)}>
+                        <span className="dropdown-icon">{finalsMode ? '🔥' : '📖'}</span> <span>{finalsMode ? 'Normal Mode' : 'Finals Mode'}</span>
+                      </button>
+                      <button type="button" className="dropdown-item" onClick={() => setDarkMode(!darkMode)}>
+                        <span className="dropdown-icon">{darkMode ? '☀️' : '🌙'}</span> <span>{darkMode ? 'Sage Canvas' : 'Deep Forest'}</span>
                       </button>
                     </div>
                     <div className="dropdown-divider"></div>
                     <div className="dropdown-logout">
-                      <button className="dropdown-item logout-item" onClick={handleLogout}>
+                      <button type="button" className="dropdown-item logout-item" onClick={handleLogout}>
                         <span className="dropdown-icon">🚪</span> <span>Log Out</span>
                       </button>
                     </div>
@@ -869,66 +949,90 @@ function App() {
               </div>
             </>
           ) : (
-            <button onClick={() => setCurrentPage('login')} className={`nav-link ${currentPage === 'login' ? 'active' : ''}`}>Log In</button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                setCurrentPage('login');
+              }}
+              className="utility-pill !bg-[#01472e] !text-[#fefae0] !border-[#01472e]"
+            >
+              Log In
+            </button>
           )}
-        </nav>
+        </div>
       </header>
 
       {tradeSuccessPopup && (
-        <div style={{position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)', background: '#10b981', color: 'white', padding: '16px 32px', borderRadius: '30px', boxShadow: '0 10px 25px rgba(16, 185, 129, 0.3)', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px'}} className="pop-anim">
-          <span style={{fontSize: '24px'}}>🎉</span>
+        <div style={{position: 'fixed', top: '84px', left: '50%', transform: 'translateX(-50%)', background: '#01472e', color: '#fefae0', padding: '14px 28px', borderRadius: '9999px', boxShadow: '0 25px 50px -12px rgba(1, 71, 46, 0.35)', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid #a3b18a'}} className="pop-anim">
+          <span style={{fontSize: '20px'}}>🎉</span>
           <div>
-            <strong>Escrow Offer Proposed!</strong>
-            <p style={{fontSize: '13px', opacity: 0.9}}>Check your chat inbox to manage the meetup time slot and deal approval.</p>
+            <strong style={{fontSize: '12px', letterSpacing: '0.16em', textTransform: 'uppercase'}}>Escrow Offer Proposed</strong>
+            <p style={{fontSize: '12px', opacity: 0.9, margin: 0}}>Check your chat inbox to manage the meetup time slot and deal approval.</p>
           </div>
         </div>
       )}
 
       {showScanner && (
-        <div style={{position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.85)', zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-          <div style={{width: '300px', height: '200px', border: '2px dashed rgba(255,255,255,0.5)', borderRadius: '16px', position: 'relative', overflow: 'hidden', marginBottom: '24px'}}>
-            <div style={{width: '100%', height: '2px', background: '#10b981', boxShadow: '0 0 15px #10b981', position: 'absolute', animation: 'scan 2s linear infinite'}}></div>
+        <div style={{position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.88)', backdropFilter: 'blur(8px)', zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+          <div style={{width: '300px', height: '200px', border: '2px dashed #ccd5ae', borderRadius: '2rem', position: 'relative', overflow: 'hidden', marginBottom: '24px'}}>
+            <div style={{width: '100%', height: '2px', background: '#ccd5ae', boxShadow: '0 0 15px #ccd5ae', position: 'absolute', animation: 'scan 2s linear infinite'}}></div>
             <style>{`@keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }`}</style>
           </div>
-          <p style={{color: 'white', fontSize: '18px', fontWeight: '500'}}>Scanning Textbook Barcode...</p>
-          <button className="btn-outline" style={{marginTop: '24px', color: 'white', borderColor: 'white', padding: '10px 24px', borderRadius: '30px'}} onClick={() => setShowScanner(false)}>Cancel</button>
+          <p style={{color: '#fefae0', fontSize: '14px', fontWeight: '700', letterSpacing: '0.2em', textTransform: 'uppercase'}}>Scanning Textbook Barcode...</p>
+          <button className="utility-pill" style={{marginTop: '24px', padding: '12px 28px'}} onClick={() => setShowScanner(false)}>Cancel</button>
         </div>
       )}
 
       <main
-        className="content pb-24 md:pb-8"
+        className={isLoggedIn || currentPage !== 'home' ? 'content pt-24 md:pt-28 px-4 sm:px-8 pb-24 md:pb-16' : 'content pb-24 md:pb-0'}
         onTouchStart={handleContentTouchStart}
         onTouchMove={handleContentTouchMove}
         onTouchEnd={handleContentTouchEnd}
       >
         {currentPage === 'home' && (
-          <div className="home-layout">
+          <div className={isLoggedIn ? 'home-layout' : 'w-full'}>
             {isLoggedIn && (
               <>
-                <div className="hidden md:flex items-center gap-2 p-1.5 rounded-full bg-[#0b1218]/80 backdrop-blur-xl border border-white/10 overflow-x-auto" data-no-swipe="true">
-                  {[
-                    { id: 'dashboard', label: '📊 Dashboard' },
-                    { id: 'swap', label: '📦 Marketplace' },
-                    { id: 'sell', label: '➕ List Item' },
-                    { id: 'academics', label: '📚 Academics' },
-                    { id: 'bundles', label: '📦 Bundles' },
-                    { id: 'lostfound', label: '🔍 Lost & Found' },
-                    { id: 'messages', label: `💬 Chats${unreadCount > 0 ? ` (${unreadCount})` : ''}` },
-                    { id: 'askai', label: '🤖 Ask AI' },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => switchTab(tab.id)}
-                      className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                        homeTab === tab.id
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/25'
-                          : 'text-slate-300 hover:text-white hover:bg-white/5'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-2" data-no-swipe="true">
+                  <div className="search-wrapper">
+                    <span className="search-icon">🔍</span>
+                    <input
+                      type="text"
+                      className="header-search"
+                      placeholder="Search Course Codes (e.g., BCS501)..."
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      onFocus={() => { if (searchQuery) setShowSuggestions(true); }}
+                    />
+                    {showSuggestions && filteredSuggestions.length > 0 && (
+                      <div className="autocomplete-dropdown">
+                        {filteredSuggestions.map((sug, idx) => (
+                          <div key={idx} className="autocomplete-item" onClick={() => { setSearchQuery(sug); setShowSuggestions(false); setCurrentPage('home'); setHomeTab('swap'); }}>
+                            <span>{sug}</span>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Syllabus Match</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="hidden md:flex lg:hidden items-center gap-1.5 p-1.5 rounded-full bg-[#fefae0] border border-[#a3b18a] overflow-x-auto">
+                    {navTabs.map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => switchTab(tab.id)}
+                        className={`px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-all ${
+                          homeTab === tab.id
+                            ? 'bg-[#01472e] text-[#fefae0]'
+                            : 'text-[#01472e] hover:bg-[#e9edc9]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="flex md:hidden items-center gap-2 overflow-x-auto pb-1" data-no-swipe="true">
@@ -975,7 +1079,7 @@ function App() {
                         aria-label={`Switch to ${t}`}
                         onClick={() => switchTab(t)}
                         className={`h-1.5 rounded-full transition-all ${
-                          homeTab === t ? 'w-5 bg-emerald-400' : 'w-1.5 bg-slate-600'
+                          homeTab === t ? 'w-5 bg-[#01472e]' : 'w-1.5 bg-[#a3b18a]'
                         }`}
                       />
                     ))}
@@ -993,7 +1097,7 @@ function App() {
                   <img src="/banner.jpeg" alt="EcoSwap Overview Banner" style={{width: '100%', height: 'auto', maxHeight: '380px', objectFit: 'cover', display: 'block'}} />
                   <div className="buyback-banner" style={{margin: 0, borderRadius: 0}}>
                     <div>
-                      <h1 style={{fontSize: '22px', fontWeight: '800', margin: '0 0 6px 0', color: '#ffffff'}}>🎓 EcoSwap — End of Semester Dorm Cleanout</h1>
+                      <h1 style={{fontFamily: "'Anton', sans-serif", fontSize: 'clamp(2rem, 4vw, 3.25rem)', letterSpacing: '-0.02em', fontWeight: '400', margin: '0 0 8px 0', color: '#fefae0', textTransform: 'uppercase'}}>EcoSwap — Dorm Cleanout</h1>
                       <p>Done with your semester exams? Freshmen at <strong>{user.college}</strong> are looking for your exact subject guides. Clear out your room and earn Eco-Credits instantly.</p>
                     </div>
                     <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap'}}>
@@ -1018,11 +1122,11 @@ function App() {
                   </div>
                 </div>
 
-                <div className="bento-stat-card bento-span-1" style={{borderColor: 'rgba(245, 158, 11, 0.32)'}}>
-                  <div className="stat-icon-box" style={{background: 'var(--accent-light)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--accent)'}}>🔥</div>
+                <div className="bento-stat-card bento-span-1" style={{borderColor: 'var(--moss)'}}>
+                  <div className="stat-icon-box">🔥</div>
                   <div className="stat-content">
-                    <div className="stat-value" style={{color: 'var(--accent)'}}>4 Days</div>
-                    <p style={{color: 'var(--accent)'}}>Sustainability Streak</p>
+                    <div className="stat-value">4 Days</div>
+                    <p>Sustainability Streak</p>
                   </div>
                 </div>
 
@@ -1032,8 +1136,8 @@ function App() {
                       <h3 style={{fontSize: '18px'}}>🏆 Campus Leaderboard (Top Hostels)</h3>
                     </div>
                     {leaderboard.map((lb, idx) => (
-                      <div key={idx} style={{display: 'flex', justifyContent: 'space-between', padding: '16px 32px', borderBottom: '1px solid var(--border-light)', background: idx === 0 ? 'rgba(217, 119, 6, 0.05)' : 'transparent'}}>
-                        <strong style={{color: 'var(--text-charcoal)'}}>{idx + 1}. {lb.hostel}</strong>
+                      <div key={idx} style={{display: 'flex', justifyContent: 'space-between', padding: '16px 32px', borderBottom: '1px solid var(--border-light)', background: idx === 0 ? 'rgba(163, 177, 138, 0.22)' : 'transparent'}}>
+                        <strong style={{color: 'var(--forest)'}}>{idx + 1}. {lb.hostel}</strong>
                         <span style={{color: 'var(--text-muted)'}}>{lb.items} items recycled</span>
                       </div>
                     ))}
@@ -1048,27 +1152,27 @@ function App() {
                       const isRecipient = sw.owner_id === user.user_id;
                       const isPending = (sw.status || '').toLowerCase() === 'pending';
                       return (
-                        <div key={sw.id || i} style={{display: 'flex', justifyContent: 'space-between', padding: '16px', background: 'rgba(7, 11, 16, 0.72)', borderRadius: '12px', marginBottom: '12px', alignItems: 'center', border: '1px solid var(--border-med)', flexWrap: 'wrap', gap: '12px'}}>
+                        <div key={sw.id || i} style={{display: 'flex', justifyContent: 'space-between', padding: '16px', background: 'var(--olive)', borderRadius: '1.5rem', marginBottom: '12px', alignItems: 'center', border: '1px solid var(--moss)', flexWrap: 'wrap', gap: '12px'}}>
                           <div>
                             <strong>{sw.item}</strong>
-                            <span style={{marginLeft: '8px', fontSize: '11px', padding: '2px 8px', borderRadius: '9999px', background: isRecipient ? 'var(--accent-light)' : 'var(--border-light)', color: isRecipient ? 'var(--accent)' : 'var(--text-muted)', fontWeight: '600'}}>
+                            <span style={{marginLeft: '8px', fontSize: '10px', padding: '3px 10px', borderRadius: '9999px', background: isRecipient ? '#01472e' : '#fefae0', color: isRecipient ? '#fefae0' : '#01472e', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.16em'}}>
                               {isRecipient ? 'Incoming Offer' : 'Sent Offer'}
                             </span>
                             <p style={{fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px'}}>Peer: {sw.peer} • Meetup: {sw.meetup} ({sw.meetup_time})</p>
                             <EscrowProgressBar status={sw.status} />
                           </div>
                           <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
-                            <span style={{background: 'var(--primary-light)', color: 'var(--primary)', border: '1px solid rgba(16, 185, 129, 0.28)', padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '6px'}}>
+                            <span style={{background: 'var(--cream)', color: 'var(--forest)', border: '1px solid var(--moss)', padding: '6px 12px', borderRadius: '9999px', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.15em', display: 'inline-flex', alignItems: 'center', gap: '6px'}}>
                               {isPending && <span className="pulse-dot" />}
                               {sw.status}
                             </span>
                             {isPending && isRecipient && (
                               <>
-                                <button className="submit-btn" style={{width: 'auto', padding: '6px 12px', fontSize: '12px'}} onClick={() => openTermsModal(sw)}>Accept</button>
-                                <button className="submit-btn" style={{width: 'auto', padding: '6px 12px', fontSize: '12px', background: '#ef4444'}} onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject</button>
+                                <button className="submit-btn" style={{width: 'auto', padding: '8px 14px', fontSize: '10px'}} onClick={() => openTermsModal(sw)}>Accept</button>
+                                <button className="submit-btn" style={{width: 'auto', padding: '8px 14px', fontSize: '10px', background: '#9a3412', borderColor: '#9a3412'}} onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject</button>
                               </>
                             )}
-                            <button className="submit-btn btn-outline" style={{width: 'auto', padding: '6px 16px', fontSize: '13px'}} onClick={() => openChat(peerId, sw.peer)}>Open in Chat 💬</button>
+                            <button className="submit-btn btn-outline" style={{width: 'auto', padding: '8px 16px', fontSize: '10px'}} onClick={() => openChat(peerId, sw.peer)}>Open in Chat 💬</button>
                           </div>
                         </div>
                       );
@@ -1124,7 +1228,7 @@ function App() {
                     <label style={{color: 'var(--primary)', fontWeight: '600'}}>📸 Direct ISBN Barcode Scanner</label>
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                       <input type="text" placeholder="Or type ISBN manually" value={isbn} onChange={(e) => setIsbn(e.target.value)} className="text-input" />
-                      <button type="button" onClick={startScanner} className="submit-btn" style={{ width: 'auto', whiteSpace: 'nowrap', background: '#10b981' }}>Scan Barcode</button>
+                      <button type="button" onClick={startScanner} className="submit-btn" style={{ width: 'auto', whiteSpace: 'nowrap' }}>Scan Barcode</button>
                     </div>
                   </div>
                   <div className="input-group"><label>Main Category</label><select value={category} onChange={(e) => { setCategory(e.target.value); setSubCategory(Object.keys(CATEGORY_DATA[e.target.value])[0]); }} className="select-input">{Object.keys(CATEGORY_DATA).map(cat => <option key={cat}>{cat}</option>)}</select></div>
@@ -1161,7 +1265,7 @@ function App() {
                 </form>
 
                 {result && (
-                  <div className="item-card" style={{ marginTop: '32px', borderColor: 'rgba(16, 185, 129, 0.35)' }}>
+                  <div className="item-card" style={{ marginTop: '32px', borderColor: 'var(--forest)' }}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px'}}>
                       <h3 style={{color: 'var(--primary)', marginBottom: '4px'}}>Appraisal Complete</h3>
                       <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
@@ -1174,7 +1278,7 @@ function App() {
                       </div>
                     </div>
                     <p style={{fontSize: '18px', fontWeight: '600', marginTop: '6px'}}>{result.make_and_model}</p>
-                    <h4 style={{fontSize: '26px', margin: '12px 0 4px 0', color: '#34d399'}}>Fair Value: ₹{result.estimated_price}</h4>
+                    <h4 style={{fontFamily: "'Anton', sans-serif", fontSize: '34px', margin: '12px 0 4px 0', color: '#01472e', letterSpacing: '-0.02em'}}>Fair Value: ₹{result.estimated_price}</h4>
                     {result.fair_range && (
                       <p style={{fontSize: '13px', color: 'var(--text-muted)', marginBottom: '6px'}}>
                         Swap Match Range: <strong style={{color: 'var(--text-dark)'}}>₹{result.fair_range.min} – ₹{result.fair_range.max}</strong>
@@ -1242,7 +1346,7 @@ function App() {
                 </form>
                 <div style={{display: 'grid', gap: '12px'}}>
                   {lfFeed.length === 0 ? <p style={{color: 'var(--text-muted)'}}>No active lost & found items.</p> : lfFeed.map(post => (
-                    <div key={post.id} style={{padding: '16px', borderRadius: 'var(--radius-md)', borderLeft: `4px solid ${(post.type || '').toLowerCase() === 'lost' ? '#ef4444' : '#10b981'}`, background: 'var(--surface)', boxShadow: 'var(--shadow-subtle)', marginBottom: '12px'}}>
+                    <div key={post.id} style={{padding: '16px', borderRadius: 'var(--radius-md)', borderLeft: `4px solid ${(post.type || '').toLowerCase() === 'lost' ? '#9a3412' : '#01472e'}`, background: 'var(--surface)', border: '1px solid var(--moss)', boxShadow: 'var(--shadow-subtle)', marginBottom: '12px'}}>
                       <div style={{display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px'}}><h4 style={{fontSize: '16px'}}>[{(post.type || 'POST').toUpperCase()}] {post.item_name || post.item}</h4><span style={{fontSize: '12px', color: 'var(--text-muted)'}}>{(post.time || '').split(' ')[0]}</span></div>
                       <p style={{fontSize: '14px', margin: '4px 0'}}>{post.description || post.desc}</p>
                       <p style={{fontSize: '13px', color: 'var(--text-muted)'}}>📍 {post.location || post.loc} • Posted by {post.user}</p>
@@ -1257,16 +1361,16 @@ function App() {
               <div className="card">
                 <h2>Secure In-App Chat & Deal Negotiations</h2>
                 {chatPeer ? (
-                  <div style={{marginTop: '24px', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-md)', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '520px', background: 'var(--bg-main)'}}>
-                    <div style={{padding: '16px', background: 'var(--primary)', color: 'white', fontWeight: '600', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                      <span style={{fontSize: '16px'}}>Chatting with: {chatPeer.name}</span>
-                      <button style={{background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', cursor: 'pointer', padding: '6px 12px', borderRadius: '4px'}} onClick={() => {setChatPeer(null);}}>Back to Inbox</button>
+                  <div style={{marginTop: '24px', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-md)', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '520px', background: 'var(--olive)'}}>
+                    <div style={{padding: '16px 20px', background: 'var(--forest)', color: '#fefae0', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                      <span style={{fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.16em'}}>Chatting with: {chatPeer.name}</span>
+                      <button style={{background: 'rgba(254, 250, 224, 0.16)', border: '1px solid rgba(254, 250, 224, 0.3)', color: '#fefae0', cursor: 'pointer', padding: '6px 14px', borderRadius: '9999px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.18em'}} onClick={() => {setChatPeer(null);}}>Back to Inbox</button>
                     </div>
                     
                     <div style={{flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px'}}>
                       {chatMessages.length === 0 ? <p style={{textAlign: 'center', color: 'var(--text-muted)', margin: 'auto'}}>Send a message or check active proposal actions below.</p> : 
                         chatMessages.map((msg, i) => (
-                          <div key={i} style={{maxWidth: '75%', padding: '12px 16px', borderRadius: '16px', fontSize: '14px', lineHeight: '1.5', background: msg.sender_id === user.user_id ? 'var(--primary)' : 'var(--surface)', color: msg.sender_id === user.user_id ? 'white' : 'inherit', alignSelf: msg.sender_id === user.user_id ? 'flex-end' : 'flex-start', borderBottomRightRadius: msg.sender_id === user.user_id ? '4px' : '16px', borderBottomLeftRadius: msg.sender_id === user.user_id ? '16px' : '4px', border: msg.sender_id !== user.user_id ? '1px solid var(--border-med)' : 'none', boxShadow: 'var(--shadow-subtle)'}}>
+                          <div key={i} style={{maxWidth: '75%', padding: '12px 16px', borderRadius: '1.5rem', fontSize: '14px', lineHeight: '1.5', background: msg.sender_id === user.user_id ? 'var(--forest)' : 'var(--cream)', color: msg.sender_id === user.user_id ? '#fefae0' : '#01472e', alignSelf: msg.sender_id === user.user_id ? 'flex-end' : 'flex-start', borderBottomRightRadius: msg.sender_id === user.user_id ? '4px' : '1.5rem', borderBottomLeftRadius: msg.sender_id === user.user_id ? '1.5rem' : '4px', border: msg.sender_id !== user.user_id ? '1px solid var(--moss)' : 'none', boxShadow: '0 10px 25px -10px rgba(1, 71, 46, 0.16)'}}>
                             {msg.content}
                           </div>
                         ))
@@ -1289,30 +1393,30 @@ function App() {
                               </div>
                               {statusLower === 'pending' && sw.owner_id === user.user_id && (
                                 <>
-                                  <button className="submit-btn" style={{padding: '6px 12px', fontSize: '12px', background: '#ef4444', width: 'auto'}} onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject Deal</button>
-                                  <button className="submit-btn" style={{padding: '6px 16px', fontSize: '12px', width: 'auto'}} onClick={() => openTermsModal(sw)}>Accept Deal</button>
+                                  <button className="submit-btn" style={{padding: '8px 14px', fontSize: '10px', background: '#9a3412', borderColor: '#9a3412', width: 'auto'}} onClick={() => { setSelectedSwapForTerms(sw); setRejectNote('Want more cash / expectations not met.'); setRejectModalOpen(true); }}>Reject Deal</button>
+                                  <button className="submit-btn" style={{padding: '8px 16px', fontSize: '10px', width: 'auto'}} onClick={() => openTermsModal(sw)}>Accept Deal</button>
                                 </>
                               )}
                               {statusLower === 'pending' && sw.sender_id === user.user_id && (
-                                <span style={{fontSize: '13px', color: 'var(--accent)', fontWeight: '600'}}>Waiting for seller (Person A) approval...</span>
+                                <span style={{fontSize: '13px', color: 'var(--forest)', fontWeight: '600'}}>Waiting for seller (Person A) approval...</span>
                               )}
 
                               {statusLower.startsWith('accepted') && sw.sender_id === user.user_id && (
-                                <button className="submit-btn" style={{padding: '6px 16px', fontSize: '12px', width: 'auto', background: '#10b981'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>View My 24h Meetup OTP 🔐</button>
+                                <button className="submit-btn" style={{padding: '8px 16px', fontSize: '10px', width: 'auto'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>View My 24h Meetup OTP 🔐</button>
                               )}
 
                               {statusLower.startsWith('accepted') && sw.owner_id === user.user_id && (
-                                <button className="submit-btn" style={{padding: '6px 16px', fontSize: '12px', width: 'auto', background: '#10b981'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>Enter Buyer's OTP & Complete ✅</button>
+                                <button className="submit-btn" style={{padding: '8px 16px', fontSize: '10px', width: 'auto'}} onClick={() => { setSelectedSwapForTerms(sw); setOtpModalOpen(true); }}>Enter Buyer's OTP & Complete ✅</button>
                               )}
 
                               {statusLower.includes('completed') && (
-                                <span style={{color: '#10b981', fontWeight: '600', fontSize: '13px'}}>✅ Deal Completed & Verified</span>
+                                <span style={{color: '#01472e', fontWeight: '700', fontSize: '13px'}}>✅ Deal Completed & Verified</span>
                               )}
                               {statusLower.includes('rejected') && (
-                                <span style={{color: '#ef4444', fontWeight: '600', fontSize: '13px'}}>❌ Deal Rejected</span>
+                                <span style={{color: '#9a3412', fontWeight: '700', fontSize: '13px'}}>❌ Deal Rejected</span>
                               )}
                               {statusLower.includes('expired') && (
-                                <span style={{color: '#ef4444', fontWeight: '600', fontSize: '13px'}}>⏱️ Deal Expired (24h passed)</span>
+                                <span style={{color: '#9a3412', fontWeight: '700', fontSize: '13px'}}>⏱️ Deal Expired (24h passed)</span>
                               )}
                             </React.Fragment>
                           )})}
@@ -1358,13 +1462,30 @@ function App() {
 
             {/* MARKETPLACE TAB */}
             {isLoggedIn && homeTab === 'swap' && (
-              <>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px'}}>
-                  <h2>Campus Marketplace ({user.college})</h2>
-                  <span className="live-metrics-pill">
-                    <span className="pulse-dot" />
-                    {filteredSwapFeed.length} Active Listings • ₹{filteredTotalValue}
-                  </span>
+              <section className="section-wrapper-olive">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                  <div>
+                    <span className="editorial-label text-[10px] text-[#01472e]/70 block mb-2">
+                      {user.college} • CIRCULAR NETWORK
+                    </span>
+                    <h2 className="section-display-title m-0">MARKETPLACE</h2>
+                  </div>
+
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <span className="live-metrics-pill">
+                      <span className="pulse-dot" />
+                      {filteredSwapFeed.length} Active Listings • ₹{filteredTotalValue}
+                    </span>
+                    <button
+                      type="button"
+                      className="circular-cta-btn"
+                      onClick={() => switchTab('sell')}
+                    >
+                      <span>LIST</span>
+                      <span>ITEM</span>
+                      <ArrowUpRight className="w-4 h-4 mt-1" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="filter-bar">
@@ -1395,11 +1516,11 @@ function App() {
                 </div>
 
                 {curriculumAlert && (
-                  <div style={{background: 'var(--primary-light)', border: '1px solid var(--primary)', padding: '16px 20px', borderRadius: 'var(--radius-md)', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px'}}>
+                  <div style={{background: 'var(--cream)', border: '1px solid var(--forest)', padding: '16px 22px', borderRadius: '2rem', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px'}}>
                     <span style={{fontSize: '24px'}}>📚</span>
                     <div>
-                      <strong style={{color: 'var(--primary)', display: 'block', fontSize: '15px'}}>Curriculum Verification</strong>
-                      <p style={{fontSize: '14px', color: 'var(--text-charcoal)'}}>{curriculumAlert}</p>
+                      <strong style={{color: 'var(--forest)', display: 'block', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.18em'}}>Curriculum Verification</strong>
+                      <p style={{fontSize: '14px', color: 'var(--text-charcoal)', margin: '2px 0 0 0'}}>{curriculumAlert}</p>
                     </div>
                   </div>
                 )}
@@ -1409,51 +1530,254 @@ function App() {
                     <div className="empty-state" style={{gridColumn: '1 / -1'}}><div className="empty-state-icon">📦</div><h3>No active listings match the selected filter</h3></div>
                   ) : (
                     filteredSwapFeed.map(item => (
-                      <div key={item.id} className="item-card">
-                        {item.listing_type.includes('Rent') && <span className="badge-condition rental-tag">For Rent</span>}
-                        {item.listing_type.includes('Giveaway') && <span className="badge-condition giveaway-tag">Free / Giveaway</span>}
-                        {item.listing_type.includes('Off-Campus') && <span className="badge-condition rental-tag">Off-Campus</span>}
-                        {item.course_code && <span className="badge-condition" style={{marginLeft: '8px'}}>{item.course_code}</span>}
-                        
-                        <h3 style={{fontSize: '18px', marginBottom: '4px', marginTop: '8px'}}>{item.title}</h3>
-                        <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{item.category} • {item.location || 'On-Campus'}</p>
-                        
-                        <div style={{display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', marginTop: '12px', padding: '10px', background: 'rgba(7, 11, 16, 0.65)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-sm)'}}>
-                          <div style={{width: '24px', height: '24px', background: 'linear-gradient(135deg, #10b981, #0d9488)', borderRadius: '50%'}}></div>
-                          <div style={{fontSize: '12px', lineHeight: '1.2'}}>
-                            <strong style={{display: 'block', color: 'var(--text-charcoal)'}}>{item.owner}</strong>
-                            <span style={{color: 'var(--text-muted)'}}>⭐ {item.owner_rating} | {item.owner_badge}</span>
+                      <article key={item.id} className="editorial-item-card">
+                        <div className="editorial-item-media">
+                          <div className="editorial-item-media-inner">
+                            <span className="badge-condition mb-3">{item.course_code || item.category}</span>
+                            <h3 className="text-lg font-bold text-[#01472e] leading-snug line-clamp-2 m-0">{item.title}</h3>
+                            <p className="text-xs font-semibold text-[#01472e]/70 mt-2">{item.location || 'On-Campus'}</p>
+                          </div>
+                          <div className="editorial-item-overlay">
+                            <button
+                              type="button"
+                              className="editorial-reveal-btn"
+                              onClick={() => item.user_id === user.user_id ? switchTab('dashboard') : openTradeModal(item)}
+                            >
+                              {item.user_id === user.user_id ? 'YOUR LISTING' : 'VIEW / SWAP'}
+                            </button>
                           </div>
                         </div>
-                        
-                        <h4 style={{ margin: '12px 0', fontSize: '20px', color: 'var(--text-dark)' }}>{item.listing_type.includes('Giveaway') ? 'Free' : `₹${item.estimated_value}`}</h4>
-                        <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
-                          {item.user_id === user.user_id ? (
-                            <div style={{ flex: 1, textAlign: 'center', padding: '10px', background: 'var(--bg-main)', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', fontSize: '13px', fontWeight: '600', border: '1px solid var(--border-med)' }}>
-                              Your Listing 🏷️
+
+                        <div className="p-6 flex flex-col gap-3">
+                          <div className="flex flex-wrap gap-2">
+                            {item.listing_type.includes('Rent') && <span className="badge-condition rental-tag">For Rent</span>}
+                            {item.listing_type.includes('Giveaway') && <span className="badge-condition giveaway-tag">Free / Giveaway</span>}
+                            {item.listing_type.includes('Off-Campus') && <span className="badge-condition rental-tag">Off-Campus</span>}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#01472e]/70">{item.category}</span>
+                            <span style={{ fontFamily: "'Anton', sans-serif", fontSize: '26px', color: '#01472e', lineHeight: 1 }}>
+                              {item.listing_type.includes('Giveaway') ? 'FREE' : `₹${item.estimated_value}`}
+                            </span>
+                          </div>
+
+                          <div style={{display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'var(--olive)', border: '1px solid var(--moss)', borderRadius: '1.25rem'}}>
+                            <div style={{width: '28px', height: '28px', background: '#01472e', color: '#fefae0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: '700'}}>
+                              {getInitials(item.owner)}
                             </div>
-                          ) : (
-                            <>
-                              <button onClick={() => openTradeModal(item)} className="submit-btn" style={{ flex: 4 }}>Secure Swap</button>
-                              <button onClick={() => openChat(item.owner_id ?? item.user_id, item.owner)} className="submit-btn btn-outline" style={{ flex: 1, padding: '0', display: 'flex', justifyContent: 'center', alignItems: 'center' }} title="Message Owner"><span style={{fontSize: '18px'}}>💬</span></button>
-                            </>
-                          )}
+                            <div style={{fontSize: '12px', lineHeight: '1.25'}}>
+                              <strong style={{display: 'block', color: 'var(--forest)'}}>{item.owner}</strong>
+                              <span style={{color: 'var(--text-muted)'}}>⭐ {item.owner_rating} • {item.owner_badge}</span>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                            {item.user_id === user.user_id ? (
+                              <div style={{ flex: 1, textAlign: 'center', padding: '10px', background: 'var(--olive)', borderRadius: '9999px', color: 'var(--forest)', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.18em', border: '1px solid var(--moss)' }}>
+                                Your Listing 🏷️
+                              </div>
+                            ) : (
+                              <>
+                                <button type="button" onClick={() => openTradeModal(item)} className="submit-btn" style={{ flex: 4 }}>Secure Swap</button>
+                                <button type="button" onClick={() => openChat(item.owner_id ?? item.user_id, item.owner)} className="submit-btn btn-outline" style={{ flex: 1, padding: '0', display: 'flex', justifyContent: 'center', alignItems: 'center' }} title="Message Owner"><span style={{fontSize: '16px'}}>💬</span></button>
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </article>
                     ))
                   )}
                 </div>
-              </>
+              </section>
             )}
             
             {!isLoggedIn && (
-               <section className="hero-banner" style={{padding: '60px 0'}}>
-                 <h1 style={{fontSize: '48px', fontWeight: '800'}}>EcoSwap — Multi-Campus &amp; Peer-to-Peer Marketplace</h1>
-                 <p style={{fontSize: '18px', color: 'var(--text-muted)', marginTop: '12px'}}>Swap textbooks, lab gear, electronics, clothes, and everyday items across campus with Eco-Credits &amp; OTP verification.</p>
-                 <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '36px' }}>
-                   <button className="submit-btn" style={{width: 'auto', padding: '16px 36px', borderRadius: '9999px'}} onClick={() => setCurrentPage('login')}>Student Login</button>
-                 </div>
-               </section>
+              <>
+                <section className="min-h-screen bg-[#ccd5ae] pt-28 md:pt-32 pb-16 px-4 sm:px-8 lg:px-12 flex flex-col justify-between relative overflow-hidden">
+                  <div className="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-3 z-10">
+                    <span className="editorial-label text-[10px] sm:text-xs text-[#01472e]">
+                      GNDEC BIDAR • VTU CAMPUS &amp; CITY EXCHANGE
+                    </span>
+                    <span className="utility-pill !bg-[#fefae0]/80">
+                      PEER-TO-PEER ESCROW
+                    </span>
+                  </div>
+
+                  <div className="max-w-7xl mx-auto w-full relative my-8 md:my-12 py-6">
+                    <h1 className="hero-wordmark text-center select-none m-0" aria-label="EcoSwap">
+                      {['E', 'C', 'O', 'S', 'W', 'A', 'P'].map((letter, idx) => (
+                        <span
+                          key={letter + idx}
+                          className="hero-letter"
+                          style={{ animationDelay: `${idx * 0.05}s` }}
+                        >
+                          {letter}
+                        </span>
+                      ))}
+                    </h1>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-8 md:mt-10 relative z-10">
+                      <div
+                        className="floating-showcase-card p-6"
+                        style={{ animationDelay: '0s', marginTop: `${parallaxY * 0.35}px` }}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="badge-condition">BCS501 • VTU</span>
+                          <BookOpen className="w-5 h-5 text-[#01472e]" />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#01472e] m-0">Semester Textbooks</h3>
+                        <p className="text-sm text-[#01472e]/75 mt-2 m-0">
+                          Swap senior editions, syllabus bundles, and verified lab manuals directly on campus.
+                        </p>
+                      </div>
+
+                      <div
+                        className="floating-showcase-card p-6"
+                        style={{ animationDelay: '1.2s', marginTop: `${-parallaxY * 0.45}px` }}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="badge-condition">ML PRICED</span>
+                          <Cpu className="w-5 h-5 text-[#01472e]" />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#01472e] m-0">Calculators &amp; Tech</h3>
+                        <p className="text-sm text-[#01472e]/75 mt-2 m-0">
+                          Scikit-learn depreciation estimates fair value across electronics, batteries, and dorm gear.
+                        </p>
+                      </div>
+
+                      <div
+                        className="floating-showcase-card p-6"
+                        style={{ animationDelay: '2.4s', marginTop: `${parallaxY * 0.25}px` }}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="badge-condition">24H ESCROW</span>
+                          <ShieldCheck className="w-5 h-5 text-[#01472e]" />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#01472e] m-0">OTP Swap Protection</h3>
+                        <p className="text-sm text-[#01472e]/75 mt-2 m-0">
+                          Inspect items at safe dropzones and unlock trades with 24-hour buyer-seller OTP verification.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-end border-t border-[#01472e]/20 pt-8 z-10 editorial-reveal">
+                    <div>
+                      <p className="text-base sm:text-lg text-[#01472e] leading-relaxed max-w-xl m-0">
+                        Swap textbooks, engineering calculators, lab gear, electronics, batteries, clothes, and daily essentials across campus and city communities using Eco-Credits.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 mt-6">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                            setCurrentPage('login');
+                          }}
+                          className="submit-btn !w-auto"
+                        >
+                          Enter Student Portal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
+                            setCurrentPage('about');
+                          }}
+                          className="submit-btn btn-outline !w-auto"
+                        >
+                          Platform Architecture
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="md:text-right">
+                      <span className="editorial-label text-[10px] text-[#01472e]/75 block mb-2">
+                        GNDEC BIDAR • VTU CAMPUS &amp; CITY EXCHANGE
+                      </span>
+                      <p className="text-sm text-[#01472e]/80 m-0 max-w-md md:ml-auto">
+                        Real-time chat bargaining, syllabus bundling, lost &amp; found bulletin, and EcoBot AI assistance built for sustainable student life.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="section-wrapper-olive">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                      <div>
+                        <span className="editorial-label text-[10px] text-[#01472e]/70 block mb-2">
+                          CIRCULAR HIGHLIGHTS
+                        </span>
+                        <h2 className="section-display-title m-0">MARKETPLACE</h2>
+                      </div>
+                      <button
+                        type="button"
+                        className="circular-cta-btn"
+                        onClick={() => {
+                          if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                          setCurrentPage('login');
+                        }}
+                      >
+                        <span>EXPLORE</span>
+                        <span>SWAPS</span>
+                        <ArrowUpRight className="w-4 h-4 mt-1" />
+                      </button>
+                    </div>
+
+                    <div className="swap-grid">
+                      {[
+                        {
+                          badge: 'ACADEMICS',
+                          title: 'VTU CSE 5th Sem Textbook Bundle',
+                          meta: 'On-Campus • Verified Syllabus Match',
+                          value: '₹420',
+                        },
+                        {
+                          badge: 'ELECTRONICS',
+                          title: 'Casio fx-991EX & Lab Soldering Kit',
+                          meta: 'On-Campus • 24h OTP Escrow Ready',
+                          value: '₹680',
+                        },
+                        {
+                          badge: 'OFF-CAMPUS',
+                          title: 'Lithium Power Banks & Campus Apparel',
+                          meta: 'City Exchange • Fair-Value ML Priced',
+                          value: '₹550',
+                        },
+                      ].map((preview, idx) => (
+                        <article key={idx} className="editorial-item-card">
+                          <div className="editorial-item-media">
+                            <div className="editorial-item-media-inner">
+                              <span className="badge-condition mb-3">{preview.badge}</span>
+                              <h3 className="text-lg font-bold text-[#01472e] m-0">{preview.title}</h3>
+                              <p className="text-xs font-semibold text-[#01472e]/70 mt-2">{preview.meta}</p>
+                            </div>
+                            <div className="editorial-item-overlay">
+                              <button
+                                type="button"
+                                className="editorial-reveal-btn"
+                                onClick={() => {
+                                  if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+                                  setCurrentPage('login');
+                                }}
+                              >
+                                VIEW / SWAP
+                              </button>
+                            </div>
+                          </div>
+                          <div className="p-6 flex items-center justify-between">
+                            <span className="editorial-label text-[10px] text-[#01472e]/75">ESTIMATED FAIR VALUE</span>
+                            <span style={{ fontFamily: "'Anton', sans-serif", fontSize: '26px', color: '#01472e', lineHeight: 1 }}>
+                              {preview.value}
+                            </span>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              </>
             )}
             </div>
           </div>
@@ -1462,7 +1786,7 @@ function App() {
         {isLoggedIn && (
           <nav
             aria-label="Primary Mobile Navigation"
-            className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-[#070b10]/92 backdrop-blur-2xl border-t border-white/10 shadow-[0_-10px_32px_rgba(0,0,0,0.65)]"
+            className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-[#fefae0]/95 backdrop-blur-2xl border-t border-[#a3b18a] shadow-[0_-12px_32px_rgba(1,71,46,0.14)]"
             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
             <div className="h-16 flex items-center justify-around px-1">
@@ -1470,11 +1794,11 @@ function App() {
                 type="button"
                 onClick={() => switchTab('dashboard')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'dashboard' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                  homeTab === 'dashboard' ? 'text-[#01472e]' : 'text-[#01472e]/55 hover:text-[#01472e]'
                 }`}
               >
                 <Home className="w-5 h-5 shrink-0" />
-                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                <span className="text-[11px] leading-tight font-bold truncate whitespace-nowrap max-w-full">
                   Dashboard
                 </span>
               </button>
@@ -1483,11 +1807,11 @@ function App() {
                 type="button"
                 onClick={() => switchTab('swap')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'swap' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                  homeTab === 'swap' ? 'text-[#01472e]' : 'text-[#01472e]/55 hover:text-[#01472e]'
                 }`}
               >
                 <ShoppingBag className="w-5 h-5 shrink-0" />
-                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                <span className="text-[11px] leading-tight font-bold truncate whitespace-nowrap max-w-full">
                   Marketplace
                 </span>
               </button>
@@ -1498,15 +1822,15 @@ function App() {
                 className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full"
               >
                 <span
-                  className={`flex items-center justify-center w-10 h-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/30 transition-transform active:scale-95 ${
-                    homeTab === 'sell' ? 'ring-2 ring-emerald-300/70' : ''
+                  className={`flex items-center justify-center w-10 h-8 rounded-full bg-[#01472e] text-[#fefae0] shadow-lg shadow-[#01472e]/25 transition-transform active:scale-95 ${
+                    homeTab === 'sell' ? 'ring-2 ring-[#a3b18a]' : ''
                   }`}
                 >
                   <Plus className="w-5 h-5 stroke-[2.5]" />
                 </span>
                 <span
-                  className={`text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full ${
-                    homeTab === 'sell' ? 'text-emerald-300' : 'text-slate-300'
+                  className={`text-[11px] leading-tight font-bold truncate whitespace-nowrap max-w-full ${
+                    homeTab === 'sell' ? 'text-[#01472e]' : 'text-[#01472e]/75'
                   }`}
                 >
                   List Item
@@ -1517,18 +1841,18 @@ function App() {
                 type="button"
                 onClick={() => switchTab('messages')}
                 className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'messages' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                  homeTab === 'messages' ? 'text-[#01472e]' : 'text-[#01472e]/55 hover:text-[#01472e]'
                 }`}
               >
                 <div className="relative">
                   <MessageCircle className="w-5 h-5 shrink-0" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#9a3412] text-[#fefae0] text-[9px] font-bold flex items-center justify-center">
                       {unreadCount}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                <span className="text-[11px] leading-tight font-bold truncate whitespace-nowrap max-w-full">
                   Chats
                 </span>
               </button>
@@ -1537,11 +1861,11 @@ function App() {
                 type="button"
                 onClick={() => switchTab('askai')}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 h-full transition-colors ${
-                  homeTab === 'askai' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                  homeTab === 'askai' ? 'text-[#01472e]' : 'text-[#01472e]/55 hover:text-[#01472e]'
                 }`}
               >
                 <Sparkles className="w-5 h-5 shrink-0" />
-                <span className="text-[11px] leading-tight font-semibold truncate whitespace-nowrap max-w-full">
+                <span className="text-[11px] leading-tight font-bold truncate whitespace-nowrap max-w-full">
                   Ask AI
                 </span>
               </button>
@@ -1551,20 +1875,20 @@ function App() {
 
         {isLoggedIn && moreDrawerOpen && (
           <div
-            className="fixed inset-0 z-[1100] md:hidden bg-black/70 backdrop-blur-sm flex items-end"
+            className="fixed inset-0 z-[1100] md:hidden bg-[#01472e]/45 backdrop-blur-sm flex items-end"
             onClick={() => setMoreDrawerOpen(false)}
           >
             <div
-              className="w-full rounded-t-3xl border-t border-white/15 bg-[#0b1218] p-5 pb-8 space-y-3 shadow-2xl"
+              className="w-full rounded-t-[2.5rem] border-t border-[#a3b18a] bg-[#fefae0] p-6 pb-8 space-y-4 shadow-2xl"
               style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                <h3 className="text-base font-bold text-slate-100">Campus Utilities &amp; More</h3>
+              <div className="flex items-center justify-between pb-3 border-b border-[#a3b18a]/50">
+                <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-[#01472e] m-0">Campus Utilities &amp; More</h3>
                 <button
                   type="button"
                   onClick={() => setMoreDrawerOpen(false)}
-                  className="p-1.5 rounded-full bg-white/5 text-slate-300 hover:text-white"
+                  className="p-2 rounded-full bg-[#e9edc9] text-[#01472e] hover:bg-[#ccd5ae]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1573,49 +1897,49 @@ function App() {
                 <button
                   type="button"
                   onClick={() => switchTab('academics')}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <BookOpen className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>Academics</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchTab('bundles')}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <Package className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Package className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>Bundles</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => switchTab('lostfound')}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <Search className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Search className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>Lost &amp; Found</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setHistoryModalOpen(true); }}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <History className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <History className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>History ({swapHistory.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setProfileModalOpen(true); }}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <Settings className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Settings className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>Profile</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMoreDrawerOpen(false); setCurrentPage('about'); }}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-sm font-semibold text-slate-200 hover:border-emerald-400/40"
+                  className="flex items-center gap-2.5 p-3.5 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] text-left text-xs font-bold uppercase tracking-[0.12em] text-[#01472e]"
                 >
-                  <Info className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Info className="w-4 h-4 text-[#01472e] shrink-0" />
                   <span>About</span>
                 </button>
               </div>
@@ -1625,11 +1949,11 @@ function App() {
 
         {/* SWAP HISTORY MODAL */}
         {historyModalOpen && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', margin: 0, background: 'var(--surface-elevated)' }}>
               <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
                 <h2>📜 Completed Swap History</h2>
-                <button className="submit-btn btn-outline" style={{width: 'auto', padding: '4px 10px'}} onClick={() => setHistoryModalOpen(false)}>Close</button>
+                <button className="submit-btn btn-outline" style={{width: 'auto', padding: '6px 14px'}} onClick={() => setHistoryModalOpen(false)}>Close</button>
               </div>
               <p style={{color: 'var(--text-muted)', fontSize: '13px', marginBottom: '20px'}}>All verified successful trades and handovers completed on campus.</p>
               {swapHistory.length === 0 ? (
@@ -1637,13 +1961,13 @@ function App() {
               ) : (
                 <div style={{display: 'grid', gap: '12px'}}>
                   {swapHistory.map((h, i) => (
-                    <div key={i} style={{padding: '16px', background: 'var(--bg-main)', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-sm)'}}>
+                    <div key={i} style={{padding: '16px', background: 'var(--olive)', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-sm)'}}>
                       <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '6px'}}>
                         <strong>{h.item}</strong>
-                        <span style={{color: (h.status || '').toLowerCase().includes('completed') ? '#10b981' : (h.status || '').toLowerCase().includes('rejected') ? '#ef4444' : 'var(--primary)', fontWeight: '600', fontSize: '12px'}}>{h.status || 'Verified ✅'}</span>
+                        <span style={{color: (h.status || '').toLowerCase().includes('completed') ? '#01472e' : (h.status || '').toLowerCase().includes('rejected') ? '#9a3412' : 'var(--primary)', fontWeight: '700', fontSize: '12px'}}>{h.status || 'Verified ✅'}</span>
                       </div>
                       <p style={{fontSize: '13px', color: 'var(--text-muted)', margin: '2px 0'}}>Partner: {h.peer} • Meetup: {h.meetup} ({h.meetup_time})</p>
-                      <span style={{fontSize: '11px', color: 'var(--text-light)'}}>{h.time}</span>
+                      <span style={{fontSize: '11px', color: 'var(--text-muted)'}}>{h.time}</span>
                     </div>
                   ))}
                 </div>
@@ -1654,7 +1978,7 @@ function App() {
 
         {/* PROFILE SEMESTER UPDATE MODAL */}
         {profileModalOpen && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '440px', margin: 0, background: 'var(--surface-elevated)' }}>
               <h2>⚙️ Update Academic Profile</h2>
               <p style={{color: 'var(--text-muted)', fontSize: '13px', marginBottom: '20px'}}>Update your semester every 6 months to sync curriculum and book recommendations.</p>
@@ -1685,16 +2009,16 @@ function App() {
         )}
 
         {modalOpen && targetItem && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto', margin: 0, background: 'var(--surface-elevated)' }}>
-              <div style={{background: 'var(--primary-light)', color: 'var(--primary)', padding: '12px', borderRadius: 'var(--radius-sm)', marginBottom: '16px', fontSize: '13px', fontWeight: '600'}}>🔒 Escrow Protection: Verify at meetup.</div>
+              <div style={{background: 'var(--olive)', color: 'var(--forest)', border: '1px solid var(--moss)', padding: '12px', borderRadius: '1.25rem', marginBottom: '16px', fontSize: '12px', fontWeight: '700'}}>🔒 Escrow Protection: Verify at meetup.</div>
               <h2 style={{marginBottom: '8px'}}>Trade Equalizer & Meetup Scheduler</h2>
               <p style={{color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px'}}>Target: <strong>{targetItem.title}</strong> (₹{targetItem.estimated_value})</p>
               
               <h4 style={{fontSize: '14px', marginBottom: '12px'}}>1. Bundle Your Items</h4>
               <div style={{ display: 'grid', gap: '8px', marginBottom: '24px', maxHeight: '180px', overflowY: 'auto' }}>
                 {myInventory.map(item => (
-                  <label key={item.id} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', background: 'var(--bg-main)', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-sm)' }}>
+                  <label key={item.id} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', background: 'var(--olive)', border: '1px solid var(--border-med)', borderRadius: 'var(--radius-sm)' }}>
                     <input type="checkbox" style={{width: '18px', height: '18px'}} onChange={() => toggleMyItem(item)} checked={!!selectedMyItems.find(i => i.id === item.id)} />
                     <span style={{flex: 1, fontSize: '15px'}}>{item.title}</span>
                     <strong>₹{item.value}</strong>
@@ -1721,10 +2045,10 @@ function App() {
         )}
 
         {termsModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', margin: 0, background: 'var(--surface-elevated)' }}>
               <h2 style={{marginBottom: '12px'}}>📜 Campus Escrow Terms & Conditions (24h Handover)</h2>
-              <div style={{background: 'var(--bg-main)', padding: '16px', borderRadius: '8px', fontSize: '13px', lineHeight: '1.6', color: 'var(--text-charcoal)', marginBottom: '20px', maxHeight: '200px', overflowY: 'auto', border: '1px solid var(--border-med)'}}>
+              <div style={{background: 'var(--olive)', padding: '16px', borderRadius: '1.25rem', fontSize: '13px', lineHeight: '1.6', color: 'var(--text-charcoal)', marginBottom: '20px', maxHeight: '200px', overflowY: 'auto', border: '1px solid var(--border-med)'}}>
                 <p><strong>1. Final Sale / Final Swap:</strong> Once an escrow swap deal is accepted, verified via OTP within 24 hours, and completed at the meetup zone, items are <strong>non-returnable and non-refundable</strong>.</p>
                 <p style={{marginTop: '8px'}}><strong>2. 24-Hour Expiry Window:</strong> The meetup and verification OTP must be completed within 24 hours of deal acceptance, or the deal automatically expires.</p>
                 <p style={{marginTop: '8px'}}><strong>3. Zero Ghosting Policy:</strong> Failure to show up at the scheduled meetup results in an automatic campus rating penalty and Eco-Credit deduction.</p>
@@ -1742,21 +2066,21 @@ function App() {
         )}
 
         {rejectModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '420px', margin: 0, background: 'var(--surface-elevated)' }}>
-              <h2 style={{marginBottom: '12px', color: '#ef4444'}}>❌ Reject Swap Offer</h2>
+              <h2 style={{marginBottom: '12px', color: '#9a3412'}}>❌ Reject Swap Offer</h2>
               <p style={{color: 'var(--text-muted)', fontSize: '13px', marginBottom: '16px'}}>Provide a note explaining why the offer was rejected.</p>
               <textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} className="text-input" style={{height: '100px', marginBottom: '20px'}} placeholder="e.g., I want to swap it for more money or item expectations were not met." />
               <div style={{display: 'flex', gap: '12px'}}>
                 <button onClick={() => setRejectModalOpen(false)} className="submit-btn btn-outline" style={{flex: 1}}>Cancel</button>
-                <button onClick={handleRejectSwapSubmit} className="submit-btn" style={{flex: 2, background: '#ef4444'}}>Confirm Rejection</button>
+                <button onClick={handleRejectSwapSubmit} className="submit-btn" style={{flex: 2, background: '#9a3412', borderColor: '#9a3412'}}>Confirm Rejection</button>
               </div>
             </div>
           </div>
         )}
 
         {otpModalOpen && selectedSwapForTerms && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(2, 6, 12, 0.78)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(1, 71, 46, 0.5)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '90%', maxWidth: '420px', textAlign: 'center', margin: 0, background: 'var(--surface-elevated)' }}>
               <span style={{fontSize: '40px'}}>🔐</span>
               <h2 style={{margin: '12px 0 8px 0'}}>24-Hour Meetup Handover OTP</h2>
@@ -1767,7 +2091,7 @@ function App() {
               </p>
               
               {selectedSwapForTerms.sender_id === user.user_id && selectedSwapForTerms.otp && (
-                <div style={{background: 'var(--primary-light)', padding: '16px', borderRadius: '12px', fontSize: '28px', fontWeight: '800', letterSpacing: '6px', color: 'var(--primary)', marginBottom: '20px'}}>
+                <div style={{background: 'var(--olive)', border: '1px solid var(--moss)', padding: '16px', borderRadius: '1.5rem', fontSize: '28px', fontWeight: '800', letterSpacing: '6px', color: 'var(--forest)', marginBottom: '20px'}}>
                   {selectedSwapForTerms.otp}
                 </div>
               )}
@@ -1804,7 +2128,7 @@ function App() {
               <img src="/community.jpeg" alt="Students exchanging books" style={{ width: '100%', borderRadius: '12px', border: '1px solid var(--border-med)', boxShadow: 'var(--shadow-subtle)' }} />
             </div>
 
-            <div style={{ marginTop: '24px', padding: '24px', background: 'var(--bg-main)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-med)', textAlign: 'left' }}>
+            <div style={{ marginTop: '24px', padding: '24px', background: 'var(--olive)', borderRadius: '1.75rem', border: '1px solid var(--border-med)', textAlign: 'left' }}>
               <h3 style={{fontSize: '14px', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '12px', letterSpacing: '1px'}}>Project Details</h3>
               <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Developer:</strong> Vinaykumar</p>
               <p style={{marginBottom: '8px', fontSize: '14px'}}><strong>Institution:</strong> GNDEC Bidar</p>
@@ -1923,9 +2247,102 @@ function App() {
         )}
       </main>
 
-      <footer className="footer">
-        <p>Copyright © 2026 Eco Swap Marketplace. All rights reserved.</p>
-        <p style={{ marginTop: '8px', fontWeight: '600', color: 'var(--text-charcoal)' }}>Built by Vinaykumar | GNDEC Bidar</p>
+      <footer className="editorial-footer">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-[#ccd5ae]/20">
+            <div className="lg:col-span-6 space-y-5">
+              <span className="editorial-label text-[10px] text-[#ccd5ae]/70 block">
+                CAMPUS WISHLIST &amp; DROP ALERTS
+              </span>
+              <h2
+                style={{ fontFamily: "'Anton', sans-serif", fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', lineHeight: 0.92, letterSpacing: '-0.03em' }}
+                className="uppercase text-[#fefae0] m-0"
+              >
+                NEVER MISS A TEXTBOOK OR GEAR DROP
+              </h2>
+              <form onSubmit={handleAlertSignup} className="flex flex-col sm:flex-row sm:items-end gap-4 pt-2">
+                <input
+                  type="email"
+                  value={alertEmail}
+                  onChange={(e) => { setAlertEmail(e.target.value); setAlertSubscribed(false); }}
+                  placeholder="ENTER COLLEGE EMAIL FOR ALERTS"
+                  className="footer-underline-input"
+                  aria-label="Enter college email for wishlist alerts"
+                  required
+                />
+                <button
+                  type="submit"
+                  className="px-7 py-3.5 rounded-full bg-[#ccd5ae] text-[#01472e] text-[10px] font-bold uppercase tracking-[0.25em] whitespace-nowrap hover:bg-[#fefae0] transition-colors shrink-0"
+                >
+                  {alertSubscribed ? 'Subscribed' : 'Notify Me'}
+                </button>
+              </form>
+              {alertSubscribed && (
+                <p className="text-xs text-[#e9edc9] m-0">
+                  Wishlist alerts enabled for your next semester book and equipment drops.
+                </p>
+              )}
+            </div>
+
+            <div className="lg:col-span-6 grid grid-cols-2 gap-8 lg:pl-12">
+              <div className="space-y-3">
+                <span className="editorial-label text-[10px] text-[#ccd5ae]/55 block mb-4">
+                  EXCHANGE
+                </span>
+                {[
+                  { id: 'swap', label: 'Marketplace' },
+                  { id: 'sell', label: 'List Item' },
+                  { id: 'academics', label: 'Academics' },
+                  { id: 'bundles', label: 'Bundles' },
+                ].map((link) => (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => handlePrimaryNav(link.id)}
+                    className="block bg-transparent border-none p-0 text-[11px] font-bold uppercase tracking-[0.25em] text-[#ccd5ae] hover:text-[#fefae0] cursor-pointer text-left"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-3">
+                <span className="editorial-label text-[10px] text-[#ccd5ae]/55 block mb-4">
+                  NETWORK
+                </span>
+                {[
+                  { id: 'lostfound', label: 'Lost & Found' },
+                  { id: 'messages', label: 'Chats' },
+                  { id: 'askai', label: 'Ask AI' },
+                ].map((link) => (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => handlePrimaryNav(link.id)}
+                    className="block bg-transparent border-none p-0 text-[11px] font-bold uppercase tracking-[0.25em] text-[#ccd5ae] hover:text-[#fefae0] cursor-pointer text-left"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about');
+                    setCurrentPage('about');
+                  }}
+                  className="block bg-transparent border-none p-0 text-[11px] font-bold uppercase tracking-[0.25em] text-[#ccd5ae] hover:text-[#fefae0] cursor-pointer text-left"
+                >
+                  About
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#ccd5ae]/30">
+            <p className="m-0">Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar</p>
+            <p className="m-0">VTU CAMPUS &amp; CITY EXCHANGE</p>
+          </div>
+        </div>
       </footer>
 
       <MiniProjectPosterModal

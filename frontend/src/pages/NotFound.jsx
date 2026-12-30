@@ -14,17 +14,17 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
   ];
 
   return (
-    <section className="card max-w-2xl mx-auto text-center py-12 px-6 space-y-6">
-      <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
-        <AlertTriangle className="w-7 h-7" />
+    <section className="card max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
+      <div className="mx-auto w-16 h-16 rounded-3xl bg-[#e9edc9] border border-[#a3b18a] flex items-center justify-center text-[#01472e]">
+        <AlertTriangle className="w-8 h-8" />
       </div>
       <div>
         <span className="badge-condition giveaway-tag">404 • Not Found</span>
-        <h1 className="text-3xl md:text-4xl font-extrabold text-slate-100 mt-4">
+        <h1 className="font-anton text-5xl md:text-6xl uppercase tracking-tight text-[#01472e] mt-4 leading-none">
           Page Not Found on EcoSwap
         </h1>
-        <p className="text-slate-400 text-sm md:text-base mt-2 max-w-md mx-auto">
-          The route you requested does not exist or may have moved. Jump back to the main EcoSwap exchange below.
+        <p className="text-[#01472e]/75 text-sm md:text-base mt-3 max-w-md mx-auto">
+          The route you requested does not exist or may have moved. Jump back to the EcoSwap exchange below.
         </p>
       </div>
 
@@ -38,13 +38,13 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
               key={sec.label}
               type="button"
               onClick={() => onNavigate(targetPage, sec.tab, targetPath)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] transition-all cursor-pointer ${
                 sec.tab === 'dashboard'
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/25'
-                  : 'bg-white/[0.05] border border-white/15 text-slate-200 hover:border-emerald-400/40 hover:text-emerald-300'
+                  ? 'bg-[#01472e] text-[#fefae0] shadow-forest'
+                  : 'bg-[#e9edc9] border border-[#a3b18a] text-[#01472e] hover:bg-[#01472e] hover:text-[#fefae0]'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" />
               <span>{sec.label}</span>
             </button>
           );
