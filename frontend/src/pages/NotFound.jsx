@@ -14,13 +14,13 @@ const NotFound = ({ isLoggedIn, onNavigate }) => {
   ];
 
   return (
-    <section className="studio-feature-card max-w-3xl mx-auto text-center py-14 px-6 space-y-6 mt-12">
+    <section className="studio-feature-card w-full max-w-3xl mx-auto text-center py-12 sm:py-14 px-4 sm:px-6 space-y-6 mt-8 sm:mt-12 min-w-0">
       <div className="mx-auto w-16 h-16 rounded-2xl bg-[#0a0a0f]/80 border border-white/20 flex items-center justify-center text-[#0ea5e9]">
         <AlertTriangle className="w-7 h-7" />
       </div>
-      <div>
+      <div className="min-w-0 max-w-full">
         <span className="studio-mono-label text-[#8B5CF6]">404 • Not Found</span>
-        <h1 className="font-display-cabinet text-4xl md:text-6xl uppercase text-white mt-3 leading-none">
+        <h1 className="font-display-cabinet text-3xl sm:text-4xl md:text-6xl uppercase text-white mt-3 leading-none break-words max-w-full">
           Page Not Found on EcoSwap
         </h1>
         <p className="studio-body-copy text-sm md:text-base mt-3 max-w-md mx-auto">

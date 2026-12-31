@@ -37,18 +37,18 @@ const AskAI = ({ user }) => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 flex flex-col h-[calc(100vh-200px)]">
-      <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-white/10">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 bg-[#14141d]/80 border border-white/15 rounded-2xl flex items-center justify-center text-[#0ea5e9]">
+    <div className="max-w-4xl mx-auto w-full min-w-0 space-y-6 flex flex-col h-[calc(100vh-200px)]">
+      <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-white/10 min-w-0">
+        <div className="flex items-center gap-3.5 min-w-0 max-w-full">
+          <div className="w-11 h-11 shrink-0 bg-[#14141d]/80 border border-white/15 rounded-2xl flex items-center justify-center text-[#0ea5e9]">
             <Bot className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="font-display-cabinet text-2xl md:text-3xl text-white uppercase leading-none">
+          <div className="min-w-0 max-w-full">
+            <h1 className="font-display-cabinet text-xl sm:text-2xl md:text-3xl text-white uppercase leading-none break-words">
               Ask EcoAI Assistant
             </h1>
-            <p className="text-[#0ea5e9] flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] mt-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" /> Powered by Gemini
+            <p className="text-[#0ea5e9] flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.2em] mt-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" /> Powered by Gemini
             </p>
           </div>
         </div>
@@ -69,7 +69,7 @@ const AskAI = ({ user }) => {
               }`}>
                 {m.role === 'ai' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
               </div>
-              <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm font-light leading-relaxed whitespace-pre-line ${
+              <div className={`max-w-[85%] min-w-0 break-words px-4 py-3 rounded-2xl text-sm font-light leading-relaxed whitespace-pre-line ${
                 m.role === 'ai'
                   ? 'bg-[#0a0a0f]/80 text-white border border-white/10'
                   : 'bg-gradient-to-r from-[#0ea5e9] to-[#8B5CF6] text-white font-normal'

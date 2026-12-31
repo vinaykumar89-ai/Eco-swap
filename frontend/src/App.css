@@ -24,11 +24,13 @@ body {
 .app-container {
   position: relative;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--studio-bg);
   color: var(--text-primary);
-  overflow-x: hidden;
+  overflow-x: clip;
   padding-bottom: calc(84px + env(safe-area-inset-bottom));
 }
 
@@ -111,26 +113,31 @@ body {
 
 .studio-hero-headline {
   font-family: 'Cabinet Grotesk', 'Syne', 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(3.75rem, 9vw, 9rem);
-  line-height: 0.9;
+  font-size: clamp(2.25rem, 11vw, 7.5rem);
+  line-height: 0.95;
   font-weight: 900;
   letter-spacing: -0.05em;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .studio-section-header {
   font-family: 'Cabinet Grotesk', 'Syne', 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(2.5rem, 10vw, 8rem);
-  line-height: 0.94;
+  font-size: clamp(1.85rem, 7vw, 6rem);
+  line-height: 0.95;
   font-weight: 900;
   letter-spacing: -0.05em;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .studio-body-copy {
   font-family: 'Satoshi', 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-size: 1.125rem;
+  font-size: clamp(0.95rem, 2.5vw, 1.125rem);
   font-weight: 300;
   line-height: 1.65;
   color: #D1D5DB;
+  max-width: 100%;
 }
 
 .studio-mono-label {
@@ -139,6 +146,14 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.2em;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 480px) {
+  .studio-mono-label {
+    letter-spacing: 0.14em;
+  }
 }
 
 /* Shimmer Headline Effect */
@@ -267,6 +282,8 @@ body {
 /* 3D Perspective Studio Preview */
 .studio-perspective-wrap {
   perspective: 1800px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .studio-tilt-panel {
@@ -275,9 +292,16 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  transform: rotateX(6deg) scale(0.98);
+  max-width: 100%;
+  transform: rotateX(4deg) scale(0.99);
   transform-origin: center top;
   transition: transform 0.7s var(--ease-studio), border-color 0.7s var(--ease-studio);
+}
+
+@media (min-width: 1024px) {
+  .studio-tilt-panel {
+    transform: rotateX(6deg) scale(0.98);
+  }
 }
 
 .studio-perspective-wrap:hover .studio-tilt-panel {
@@ -287,13 +311,22 @@ body {
 
 /* Glow-Border Glass Feature Cards */
 .studio-feature-card {
-  border-radius: 2.5rem;
+  border-radius: 2rem;
   background: rgba(20, 20, 29, 0.6);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 2.25rem;
+  padding: 1.5rem;
+  min-width: 0;
+  max-width: 100%;
   transition: border-color 700ms ease, box-shadow 700ms ease, transform 700ms var(--ease-studio);
+}
+
+@media (min-width: 640px) {
+  .studio-feature-card {
+    border-radius: 2.5rem;
+    padding: 2.25rem;
+  }
 }
 
 .studio-feature-card:hover {
@@ -352,14 +385,20 @@ body {
 .account-dropdown-menu {
   position: fixed;
   top: 88px;
-  right: 24px;
-  width: 280px;
+  right: 12px;
+  width: min(280px, calc(100vw - 24px));
   background: rgba(20, 20, 29, 0.92);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
   padding: 16px;
   z-index: 45;
+}
+
+@media (min-width: 640px) {
+  .account-dropdown-menu {
+    right: 24px;
+  }
 }
 
 .dropdown-header {
@@ -454,6 +493,9 @@ body {
   position: relative;
   z-index: 10;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
   box-sizing: border-box;
   flex: 1;
 }
@@ -785,7 +827,9 @@ body {
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 2rem;
-  padding: 22px;
+  padding: 20px;
+  min-width: 0;
+  max-width: 100%;
   position: relative;
   transition: border-color 700ms ease, box-shadow 700ms ease;
 }

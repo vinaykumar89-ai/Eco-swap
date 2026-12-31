@@ -871,10 +871,10 @@ function App() {
       </div>
 
       <header className="studio-navbar">
-        <div className="max-w-[1440px] mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] w-full mx-auto h-full px-4 sm:px-6 md:px-10 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
           <button
             type="button"
-            className="flex items-center gap-3 bg-transparent border-0 p-0 cursor-pointer shrink-0 group"
+            className="flex items-center gap-2 sm:gap-3 bg-transparent border-0 p-0 cursor-pointer min-w-0 shrink-0 group"
             onClick={() => {
               if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
               setCurrentPage('home');
@@ -996,9 +996,9 @@ function App() {
       )}
 
       {tradeSuccessPopup && (
-        <div style={{position: 'fixed', top: '92px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(20, 20, 29, 0.94)', backdropFilter: 'blur(14px)', color: '#FFFFFF', padding: '12px 22px', borderRadius: '9999px', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid rgba(14, 165, 233, 0.35)', boxShadow: '0 0 25px rgba(139, 92, 246, 0.25)'}}>
+        <div className="max-w-[calc(100vw-24px)]" style={{position: 'fixed', top: '92px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(20, 20, 29, 0.94)', backdropFilter: 'blur(14px)', color: '#FFFFFF', padding: '12px 18px', borderRadius: '20px', zIndex: 3000, display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid rgba(14, 165, 233, 0.35)', boxShadow: '0 0 25px rgba(139, 92, 246, 0.25)'}}>
           <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" />
-          <div>
+          <div className="min-w-0">
             <strong className="studio-mono-label text-[#0ea5e9]">Escrow Offer Proposed</strong>
             <p style={{fontSize: '12px', color: '#9CA3AF', margin: 0}}>Check your chat inbox to manage the meetup slot and deal approval.</p>
           </div>
@@ -1017,13 +1017,13 @@ function App() {
       )}
 
       <main
-        className={isLoggedIn || currentPage !== 'home' ? 'relative z-10 content pt-28 md:pt-32 px-5 sm:px-8 pb-24 md:pb-16' : 'relative z-10 content pb-20 md:pb-0'}
+        className={isLoggedIn || currentPage !== 'home' ? 'relative z-10 content pt-28 md:pt-32 px-4 sm:px-6 md:px-10 pb-24 md:pb-16 min-w-0 max-w-full' : 'relative z-10 content pb-20 md:pb-0 min-w-0 max-w-full'}
         onTouchStart={handleContentTouchStart}
         onTouchMove={handleContentTouchMove}
         onTouchEnd={handleContentTouchEnd}
       >
         {currentPage === 'home' && (
-          <div className={isLoggedIn ? 'home-layout' : 'w-full'}>
+          <div className={isLoggedIn ? 'home-layout min-w-0 max-w-full' : 'w-full min-w-0 max-w-full'}>
             {isLoggedIn && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10" data-no-swipe="true">
@@ -1121,18 +1121,18 @@ function App() {
             <div key={isLoggedIn ? homeTab : 'guest'} className={`transition-opacity duration-200 tab-panel-anim-${tabAnimDir}`}>
             
             {isLoggedIn && homeTab === 'dashboard' && (
-              <div className="space-y-8">
+              <div className="space-y-8 min-w-0 max-w-full">
                 <section className="studio-feature-card !p-0 overflow-hidden">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-                    <div className="lg:col-span-7 p-6 sm:p-10 space-y-5">
-                      <span className="studio-mono-label text-[#0ea5e9] inline-flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" />
-                        {user.college}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-center min-w-0">
+                    <div className="lg:col-span-7 p-5 sm:p-8 md:p-10 space-y-5 min-w-0 max-w-full">
+                      <span className="studio-mono-label text-[#0ea5e9] inline-flex flex-wrap items-center gap-2 max-w-full">
+                        <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" />
+                        <span className="break-words">{user.college}</span>
                       </span>
-                      <h1 className="font-display-cabinet text-3xl sm:text-5xl text-white m-0 leading-[0.94] uppercase">
+                      <h1 className="font-display-cabinet text-2xl sm:text-4xl lg:text-5xl text-white m-0 leading-[0.95] uppercase break-words max-w-full">
                         End of Semester <span className="shimmer-headline">Campus Exchange</span>
                       </h1>
-                      <p className="text-sm sm:text-base text-gray-300 max-w-xl m-0 leading-relaxed">
+                      <p className="text-sm sm:text-base text-gray-300 max-w-xl m-0 leading-relaxed break-words">
                         List textbooks, lab instruments, electronics, or bundles directly to peers at <strong className="text-white font-bold">{user.college}</strong> with 24-hour OTP escrow verification.
                       </p>
                       <div className="flex flex-wrap gap-3 pt-2">
@@ -1140,24 +1140,24 @@ function App() {
                         <button type="button" className="studio-glass-btn" onClick={() => setHomeTab('swap')}>Browse Marketplace</button>
                       </div>
                     </div>
-                    <div className="lg:col-span-5 h-56 lg:h-full border-t lg:border-t-0 lg:border-l border-white/10">
+                    <div className="lg:col-span-5 h-56 lg:h-full border-t lg:border-t-0 lg:border-l border-white/10 min-w-0">
                       <img src="/banner.jpeg" alt="EcoSwap Overview Banner" className="w-full h-full object-cover block" />
                     </div>
                   </div>
                 </section>
 
-                <section className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10">
-                  <div className="py-6 md:pr-6 flex items-baseline justify-between gap-4">
+                <section className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10 min-w-0">
+                  <div className="py-6 md:pr-6 flex items-baseline justify-between gap-4 min-w-0">
                     <span className="studio-mono-label text-gray-400">CO2 Prevented</span>
-                    <span className="font-display-cabinet text-3xl text-white tabular-nums">{user.stats?.co2_saved || 12.5}kg</span>
+                    <span className="font-display-cabinet text-2xl sm:text-3xl text-white tabular-nums shrink-0">{user.stats?.co2_saved || 12.5}kg</span>
                   </div>
-                  <div className="py-6 md:px-6 flex items-baseline justify-between gap-4">
+                  <div className="py-6 md:px-6 flex items-baseline justify-between gap-4 min-w-0">
                     <span className="studio-mono-label text-gray-400">Wealth Circulated</span>
-                    <span className="font-display-cabinet text-3xl text-white tabular-nums">₹{user.stats?.total_value || 450}</span>
+                    <span className="font-display-cabinet text-2xl sm:text-3xl text-white tabular-nums shrink-0">₹{user.stats?.total_value || 450}</span>
                   </div>
-                  <div className="py-6 md:pl-6 flex items-baseline justify-between gap-4">
+                  <div className="py-6 md:pl-6 flex items-baseline justify-between gap-4 min-w-0">
                     <span className="studio-mono-label text-[#0ea5e9]">Active Listings</span>
-                    <span className="font-display-cabinet text-3xl text-white tabular-nums">{swapFeed.length}</span>
+                    <span className="font-display-cabinet text-2xl sm:text-3xl text-white tabular-nums shrink-0">{swapFeed.length}</span>
                   </div>
                 </section>
 
@@ -1497,19 +1497,19 @@ function App() {
 
             {/* MARKETPLACE TAB */}
             {isLoggedIn && homeTab === 'swap' && (
-              <section className="space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/10">
-                  <div>
-                    <span className="studio-mono-label text-[#0ea5e9] block mb-2">
+              <section className="space-y-6 min-w-0 max-w-full">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/10 min-w-0">
+                  <div className="min-w-0 max-w-full">
+                    <span className="studio-mono-label text-[#0ea5e9] block mb-2 break-words">
                       {user.college} • CIRCULAR NETWORK
                     </span>
-                    <h2 className="font-display-cabinet text-4xl sm:text-5xl text-white m-0 uppercase">Marketplace</h2>
+                    <h2 className="font-display-cabinet text-3xl sm:text-5xl text-white m-0 uppercase break-words">Marketplace</h2>
                   </div>
 
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="live-metrics-pill">
-                      <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" />
-                      {filteredSwapFeed.length} Active Listings • ₹{filteredTotalValue}
+                  <div className="flex items-center gap-3 flex-wrap min-w-0 max-w-full">
+                    <span className="live-metrics-pill max-w-full flex-wrap">
+                      <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" />
+                      <span>{filteredSwapFeed.length} Active Listings • ₹{filteredTotalValue}</span>
                     </span>
                     <button
                       type="button"
@@ -1613,24 +1613,24 @@ function App() {
             )}
             
             {!isLoggedIn && (
-              <div className="w-full">
-                {/* 1. AI STUDIO OS HERO (pt-40 centered) */}
-                <section className="pt-40 pb-20 px-5 sm:px-8 max-w-[1440px] mx-auto text-center">
-                  <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#14141d]/60 backdrop-blur-md border border-white/10 mb-8">
-                    <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse" aria-hidden="true" />
-                    <span className="studio-mono-label text-[#0ea5e9]">GNDEC BIDAR • VTU EXCHANGE</span>
+              <div className="w-full max-w-full min-w-0">
+                {/* 1. AI STUDIO OS HERO */}
+                <section className="pt-32 sm:pt-36 md:pt-40 pb-16 sm:pb-20 px-4 sm:px-6 md:px-10 max-w-[1440px] w-full mx-auto text-center min-w-0">
+                  <div className="inline-flex flex-wrap items-center justify-center gap-2 max-w-full text-center px-3.5 sm:px-4 py-1.5 rounded-full bg-[#14141d]/60 backdrop-blur-md border border-white/10 mb-6 sm:mb-8">
+                    <span className="w-2 h-2 rounded-full bg-[#0ea5e9] animate-pulse shrink-0" aria-hidden="true" />
+                    <span className="studio-mono-label text-[#0ea5e9] text-center">GNDEC BIDAR • VTU EXCHANGE</span>
                   </div>
 
-                  <h1 className="studio-hero-headline uppercase text-white m-0">
+                  <h1 className="studio-hero-headline uppercase text-white m-0 max-w-full break-words">
                     ECOSWAP
-                    <span className="block shimmer-headline mt-2">CAMPUS EXCHANGE</span>
+                    <span className="block shimmer-headline mt-2 max-w-full break-words">CAMPUS EXCHANGE</span>
                   </h1>
 
-                  <p className="studio-body-copy max-w-3xl mx-auto mt-8 mb-0">
+                  <p className="studio-body-copy max-w-full sm:max-w-3xl mx-auto mt-6 sm:mt-8 mb-0 px-1 break-words">
                     Peer-to-peer student swap platform for VTU textbooks, lab equipment, electronics, batteries, and apparel — powered by Scikit-learn valuation, bargaining chat, and 24-hour OTP meetup escrow.
                   </p>
 
-                  <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                  <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4 px-1">
                     <button
                       type="button"
                       onClick={() => handlePrimaryNav('swap')}
@@ -1643,35 +1643,35 @@ function App() {
                       onClick={() => handlePrimaryNav('academics')}
                       className="studio-glass-btn"
                     >
-                      <BookOpen className="w-4 h-4 text-[#0ea5e9]" />
+                      <BookOpen className="w-4 h-4 text-[#0ea5e9] shrink-0" />
                       <span>Explore Academics</span>
                     </button>
                   </div>
                 </section>
 
                 {/* 2. 4-COLUMN STATS ROW */}
-                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 py-4">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 py-10 border-t border-b border-white/10 reveal-up">
-                    <div className="space-y-2 text-center sm:text-left">
-                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                <section className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 py-4 min-w-0">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 py-10 border-t border-b border-white/10 reveal-up min-w-0">
+                    <div className="space-y-2 text-center sm:text-left min-w-0 max-w-full">
+                      <div className="font-display-cabinet text-3xl sm:text-4xl lg:text-5xl text-white tabular-nums">
                         {liveListingsSource.length}
                       </div>
                       <span className="studio-mono-label text-[#0ea5e9] block">Active Swap Listings</span>
                     </div>
-                    <div className="space-y-2 text-center sm:text-left">
-                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                    <div className="space-y-2 text-center sm:text-left min-w-0 max-w-full">
+                      <div className="font-display-cabinet text-3xl sm:text-4xl lg:text-5xl text-white tabular-nums">
                         {liveLfSource.length}
                       </div>
                       <span className="studio-mono-label text-[#0ea5e9] block">Lost &amp; Found Posts</span>
                     </div>
-                    <div className="space-y-2 text-center sm:text-left">
-                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                    <div className="space-y-2 text-center sm:text-left min-w-0 max-w-full">
+                      <div className="font-display-cabinet text-3xl sm:text-4xl lg:text-5xl text-white tabular-nums">
                         {DROPZONES.length}
                       </div>
                       <span className="studio-mono-label text-[#0ea5e9] block">Campus Meetup Dropzones</span>
                     </div>
-                    <div className="space-y-2 text-center sm:text-left">
-                      <div className="font-display-cabinet text-4xl sm:text-5xl text-white tabular-nums">
+                    <div className="space-y-2 text-center sm:text-left min-w-0 max-w-full">
+                      <div className="font-display-cabinet text-3xl sm:text-4xl lg:text-5xl text-white tabular-nums">
                         24H
                       </div>
                       <span className="studio-mono-label text-[#0ea5e9] block">OTP Escrow Handover</span>
@@ -1680,28 +1680,28 @@ function App() {
                 </section>
 
                 {/* 3. 3D PERSPECTIVE STUDIO WORKSPACE PREVIEW */}
-                <section className="max-w-[1400px] mx-auto px-5 sm:px-8 py-20">
-                  <div className="text-center mb-10 reveal-up">
+                <section className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 md:px-10 py-14 sm:py-20 min-w-0">
+                  <div className="text-center mb-8 sm:mb-10 reveal-up min-w-0 max-w-full">
                     <span className="studio-mono-label text-[#0ea5e9] block mb-3">LIVE WORKSPACE OS</span>
-                    <h2 className="studio-section-header text-white m-0 uppercase">
+                    <h2 className="studio-section-header text-white m-0 uppercase max-w-full break-words">
                       Swap Pipeline
                     </h2>
                   </div>
 
-                  <div className="studio-perspective-wrap reveal-up">
-                    <div className="studio-tilt-panel overflow-hidden">
-                      <div className="px-6 py-4 border-b border-white/10 bg-[#0a0a0f]/60 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2" aria-hidden="true">
+                  <div className="studio-perspective-wrap p-0.5 sm:p-1 reveal-up">
+                    <div className="studio-tilt-panel overflow-hidden w-full max-w-full">
+                      <div className="px-4 sm:px-6 py-4 border-b border-white/10 bg-[#0a0a0f]/60 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
                           <span className="w-3 h-3 rounded-full bg-[#EF4444]" />
                           <span className="w-3 h-3 rounded-full bg-[#F59E0B]" />
                           <span className="w-3 h-3 rounded-full bg-[#10B981]" />
                         </div>
-                        <span className="studio-mono-label text-gray-400">ECOSWAP WORKSPACE • GNDEC BIDAR</span>
-                        <span className="studio-mono-label text-[#0ea5e9] hidden sm:inline">SYNC READY</span>
+                        <span className="studio-mono-label text-gray-400 text-center min-w-0">ECOSWAP WORKSPACE • GNDEC BIDAR</span>
+                        <span className="studio-mono-label text-[#0ea5e9] hidden sm:inline shrink-0">SYNC READY</span>
                       </div>
 
-                      <div className="grid grid-cols-1 lg:grid-cols-12">
-                        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/10 p-5 space-y-2 bg-[#0a0a0f]/40">
+                      <div className="grid grid-cols-1 lg:grid-cols-12 min-w-0">
+                        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/10 p-4 sm:p-5 space-y-2 bg-[#0a0a0f]/40 min-w-0 max-w-full">
                           <span className="studio-mono-label text-gray-400 block px-3 pb-2">Modules</span>
                           {[
                             { id: 'marketplace', label: 'Swap Feed & Filter' },
@@ -1715,26 +1715,26 @@ function App() {
                                 key={mod.id}
                                 type="button"
                                 onClick={() => setStudioPreviewTab(mod.id)}
-                                className={`w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold transition-all flex items-center justify-between ${
+                                className={`w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold transition-all flex items-center justify-between gap-2 min-w-0 ${
                                   active
                                     ? 'bg-gradient-to-r from-[#0ea5e9]/20 to-[#8B5CF6]/20 text-white border border-[#0ea5e9]/40'
                                     : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
                                 }`}
                               >
-                                <span>{mod.label}</span>
-                                <span className={`w-2 h-2 rounded-full ${active ? 'bg-[#0ea5e9] animate-pulse' : 'bg-white/20'}`} />
+                                <span className="truncate">{mod.label}</span>
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${active ? 'bg-[#0ea5e9] animate-pulse' : 'bg-white/20'}`} />
                               </button>
                             );
                           })}
                         </aside>
 
-                        <div className="lg:col-span-9 p-6 sm:p-8 space-y-6">
+                        <div className="lg:col-span-9 p-4 sm:p-6 md:p-8 space-y-6 min-w-0 max-w-full">
                           {studioPreviewTab === 'marketplace' && (
-                            <div className="space-y-5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-                                <div>
+                            <div className="space-y-5 min-w-0">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 min-w-0">
+                                <div className="min-w-0 max-w-full">
                                   <span className="studio-mono-label text-[#0ea5e9]">LIVE EXCHANGE CATALOG</span>
-                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                  <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 mt-1 break-words">
                                     Campus &amp; City Listings
                                   </h3>
                                 </div>
@@ -1743,7 +1743,7 @@ function App() {
                                 </button>
                               </div>
 
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 min-w-0">
                                 {(liveListingsSource.length > 0
                                   ? liveListingsSource.slice(0, 3)
                                   : vtuSubjects.slice(0, 3).map((s, idx) => ({
@@ -1755,13 +1755,13 @@ function App() {
                                       location: 'On-Campus • GNDEC Bidar',
                                     }))
                                 ).map((item) => (
-                                  <div key={item.id} className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-3">
-                                    <span className="badge-condition">{item.course_code || item.category}</span>
-                                    <h4 className="text-base font-bold text-white m-0 leading-snug">{item.title}</h4>
-                                    <p className="text-xs text-gray-400 m-0">{item.location || 'GNDEC Bidar'}</p>
-                                    <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+                                  <div key={item.id} className="p-4 sm:p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-3 min-w-0 max-w-full">
+                                    <span className="badge-condition max-w-full break-words">{item.course_code || item.category}</span>
+                                    <h4 className="text-base font-bold text-white m-0 leading-snug break-words">{item.title}</h4>
+                                    <p className="text-xs text-gray-400 m-0 break-words">{item.location || 'GNDEC Bidar'}</p>
+                                    <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
                                       <span className="studio-mono-label text-gray-400">Fair Value</span>
-                                      <span className="font-display-cabinet text-xl text-[#0ea5e9]">₹{item.estimated_value}</span>
+                                      <span className="font-display-cabinet text-xl text-[#0ea5e9] shrink-0">₹{item.estimated_value}</span>
                                     </div>
                                   </div>
                                 ))}
@@ -1770,11 +1770,11 @@ function App() {
                           )}
 
                           {studioPreviewTab === 'equalizer' && (
-                            <div className="space-y-5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-                                <div>
+                            <div className="space-y-5 min-w-0">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 min-w-0">
+                                <div className="min-w-0 max-w-full">
                                   <span className="studio-mono-label text-[#8B5CF6]">FAIR-VALUE ENGINE</span>
-                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                  <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 mt-1 break-words">
                                     Scikit-Learn Valuation &amp; Add-On Bundles
                                   </h3>
                                 </div>
@@ -1782,16 +1782,16 @@ function App() {
                                   Appraise Item
                                 </button>
                               </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+                                <div className="p-4 sm:p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2 min-w-0">
                                   <span className="studio-mono-label text-[#0ea5e9]">01 • MULTI-FACTOR DEPRECIATION</span>
-                                  <p className="text-sm text-gray-300 m-0 leading-relaxed">
+                                  <p className="text-sm text-gray-300 m-0 leading-relaxed break-words">
                                     Combines category (Electronics, Batteries, Textbooks, Clothes), condition grade, usage months, and optional MRP instead of flat estimates.
                                   </p>
                                 </div>
-                                <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2">
+                                <div className="p-4 sm:p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-2 min-w-0">
                                   <span className="studio-mono-label text-[#8B5CF6]">02 • DELTA BALANCING</span>
-                                  <p className="text-sm text-gray-300 m-0 leading-relaxed">
+                                  <p className="text-sm text-gray-300 m-0 leading-relaxed break-words">
                                     Combine one or more inventory items with optional cash (₹) or Eco-Credits inside a single atomic swap request.
                                   </p>
                                 </div>
@@ -1800,21 +1800,21 @@ function App() {
                           )}
 
                           {studioPreviewTab === 'escrow' && (
-                            <div className="space-y-5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-                                <div>
+                            <div className="space-y-5 min-w-0">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 min-w-0">
+                                <div className="min-w-0 max-w-full">
                                   <span className="studio-mono-label text-[#0ea5e9]">TRUSTED HANDOVER</span>
-                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                  <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 mt-1 break-words">
                                     24-Hour OTP Meetup Verification
                                   </h3>
                                 </div>
-                                <span className="badge-condition rental-tag">{DROPZONES.length} Dropzones</span>
+                                <span className="badge-condition rental-tag shrink-0">{DROPZONES.length} Dropzones</span>
                               </div>
-                              <div className="p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-4">
+                              <div className="p-4 sm:p-5 rounded-3xl bg-[#0a0a0f]/75 border border-white/10 space-y-4 min-w-0">
                                 <EscrowProgressBar status="Accepted (OTP Sent)" />
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 min-w-0">
                                   {DROPZONES.slice(0, 3).map((spot) => (
-                                    <div key={spot} className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs text-gray-200 font-medium">
+                                    <div key={spot} className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs text-gray-200 font-medium break-words">
                                       {spot}
                                     </div>
                                   ))}
@@ -1824,11 +1824,11 @@ function App() {
                           )}
 
                           {studioPreviewTab === 'academics' && (
-                            <div className="space-y-5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-                                <div>
+                            <div className="space-y-5 min-w-0">
+                              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 min-w-0">
+                                <div className="min-w-0 max-w-full">
                                   <span className="studio-mono-label text-[#0ea5e9]">SYLLABUS ALIGNED</span>
-                                  <h3 className="font-display-cabinet text-2xl text-white m-0 mt-1">
+                                  <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 mt-1 break-words">
                                     VTU CSE 5th Semester Tracks
                                   </h3>
                                 </div>
@@ -1836,12 +1836,12 @@ function App() {
                                   View Syllabus
                                 </button>
                               </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
                                 {vtuSubjects.slice(0, 4).map((sub) => (
-                                  <div key={sub.code} className="p-4 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 flex flex-col gap-1">
+                                  <div key={sub.code} className="p-4 rounded-2xl bg-[#0a0a0f]/75 border border-white/10 flex flex-col gap-1 min-w-0">
                                     <span className="studio-mono-label text-[#0ea5e9]">{sub.code}</span>
-                                    <strong className="text-sm text-white">{sub.name}</strong>
-                                    <span className="text-xs text-gray-400">{sub.books[0]}</span>
+                                    <strong className="text-sm text-white break-words">{sub.name}</strong>
+                                    <span className="text-xs text-gray-400 break-words">{sub.books[0]}</span>
                                   </div>
                                 ))}
                               </div>
@@ -1854,45 +1854,45 @@ function App() {
                 </section>
 
                 {/* 4. 3-COLUMN GLOW-BORDER GLASS FEATURES GRID */}
-                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 py-16">
-                  <div className="mb-12 reveal-up">
+                <section className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 py-14 sm:py-16 min-w-0">
+                  <div className="mb-10 sm:mb-12 reveal-up min-w-0 max-w-full">
                     <span className="studio-mono-label text-[#8B5CF6] block mb-3">PLATFORM CAPABILITIES</span>
-                    <h2 className="studio-section-header text-white m-0 uppercase">Built For Campus</h2>
+                    <h2 className="studio-section-header text-white m-0 uppercase max-w-full break-words">Built For Campus</h2>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 min-w-0">
                     <article className="studio-feature-card reveal-up space-y-5">
-                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center shrink-0">
                         <Package className="w-7 h-7 text-[#0ea5e9]" />
                       </div>
-                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                      <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 break-words">
                         Peer-to-Peer Barter &amp; Add-Ons
                       </h3>
-                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                      <p className="text-sm text-gray-300 leading-relaxed m-0 break-words">
                         Trade textbooks, calculators, electronics, batteries, and clothes across on-campus and off-campus listings with ML-estimated fair value and optional credit deltas.
                       </p>
                     </article>
 
                     <article className="studio-feature-card reveal-up space-y-5">
-                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center shrink-0">
                         <MessageCircle className="w-7 h-7 text-[#8B5CF6]" />
                       </div>
-                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                      <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 break-words">
                         24-Hour OTP Escrow &amp; Bargaining Chat
                       </h3>
-                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                      <p className="text-sm text-gray-300 leading-relaxed m-0 break-words">
                         Negotiate directly in real-time WebSocket chat, lock campus dropzones, agree on escrow terms, and verify handover using a 24-hour 4-digit buyer OTP.
                       </p>
                     </article>
 
                     <article className="studio-feature-card reveal-up space-y-5">
-                      <div className="w-16 h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-white/20 bg-white/5 flex items-center justify-center shrink-0">
                         <BookOpen className="w-7 h-7 text-[#0ea5e9]" />
                       </div>
-                      <h3 className="font-display-cabinet text-2xl text-white m-0">
+                      <h3 className="font-display-cabinet text-xl sm:text-2xl text-white m-0 break-words">
                         VTU Syllabus, Lost &amp; Found &amp; EcoBot AI
                       </h3>
-                      <p className="text-sm text-gray-300 leading-relaxed m-0">
+                      <p className="text-sm text-gray-300 leading-relaxed m-0 break-words">
                         Filter by VTU course codes like BCS501–BCS515D, bundle semester references, pin lost or found items, and ask EcoBot AI for instant swap guidance.
                       </p>
                     </article>
@@ -1900,16 +1900,16 @@ function App() {
                 </section>
 
                 {/* 5. LARGE-SCALE CTA & FOOTER */}
-                <section className="max-w-[1440px] mx-auto px-5 sm:px-8 pt-12 pb-16">
-                  <div className="studio-feature-card text-center py-16 px-6 sm:px-12 relative overflow-hidden reveal-up">
-                    <span className="studio-mono-label text-[#0ea5e9] block mb-4">GNDEC BIDAR • VTU 5TH SEMESTER MINI-PROJECT</span>
-                    <h2 className="studio-section-header text-white m-0 uppercase">
+                <section className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 md:px-10 pt-10 sm:pt-12 pb-16 min-w-0">
+                  <div className="studio-feature-card text-center py-12 sm:py-16 px-4 sm:px-8 md:px-12 relative overflow-hidden reveal-up min-w-0 max-w-full">
+                    <span className="studio-mono-label text-[#0ea5e9] inline-flex flex-wrap justify-center max-w-full mb-4 break-words">GNDEC BIDAR • VTU 5TH SEMESTER MINI-PROJECT</span>
+                    <h2 className="studio-section-header text-white m-0 uppercase max-w-full break-words">
                       <span className="shimmer-headline">Start Swapping</span>
                     </h2>
-                    <p className="studio-body-copy max-w-2xl mx-auto mt-6 mb-10">
+                    <p className="studio-body-copy max-w-full sm:max-w-2xl mx-auto mt-6 mb-8 sm:mb-10 break-words">
                       Sign in with your campus account to publish listings, inspect real-time offers, and complete verified peer swaps with zero platform fees.
                     </p>
-                    <div className="flex flex-wrap items-center justify-center gap-4">
+                    <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
                       <button
                         type="button"
                         onClick={() => {
@@ -1928,17 +1928,17 @@ function App() {
                         }}
                         className="studio-glass-btn"
                       >
-                        <Info className="w-4 h-4 text-[#0ea5e9]" />
+                        <Info className="w-4 h-4 text-[#0ea5e9] shrink-0" />
                         <span>About EcoSwap</span>
                       </button>
                     </div>
                   </div>
 
-                  <footer className="mt-16 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <p className="studio-mono-label text-gray-400 m-0">
+                  <footer className="mt-12 sm:mt-16 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                    <p className="studio-mono-label text-gray-400 m-0 break-words max-w-full">
                       Copyright © 2026 Eco Swap Marketplace. Built by Vinaykumar | GNDEC Bidar
                     </p>
-                    <div className="flex items-center gap-6">
+                    <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6">
                       <button type="button" onClick={() => handlePrimaryNav('swap')} className="studio-nav-link">Marketplace</button>
                       <button type="button" onClick={() => handlePrimaryNav('academics')} className="studio-nav-link">Academics</button>
                       <button type="button" onClick={() => { if (window.location.pathname !== '/about') window.history.pushState({}, '', '/about'); setCurrentPage('about'); }} className="studio-nav-link">About</button>

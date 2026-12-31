@@ -8,6 +8,8 @@ body {
   color: #FFFFFF;
   font-family: 'Satoshi', 'Plus Jakarta Sans', 'Inter', sans-serif;
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 ::-webkit-scrollbar {
