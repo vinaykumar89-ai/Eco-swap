@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info } from 'lucide-react';
+import { Home, ShoppingBag, Plus, MessageCircle, Sparkles, BookOpen, Package, Search, MoreHorizontal, X, History, Settings, Info, Eye, EyeOff, Trash2, CheckCircle2 } from 'lucide-react';
 import './App.css';
 import AskAI from "./pages/AskAI";
 import NotFound from "./pages/NotFound";
@@ -183,6 +183,8 @@ function App() {
   const [posterModalOpen, setPosterModalOpen] = useState(true);
   const [tabAnimDir, setTabAnimDir] = useState('fade');
   const [studioPreviewTab, setStudioPreviewTab] = useState('marketplace');
+  const [showPassword, setShowPassword] = useState(false);
+  const [listingActionId, setListingActionId] = useState(null);
   const [publicFeed, setPublicFeed] = useState([]);
   const [publicLfFeed, setPublicLfFeed] = useState([]);
   const touchStartRef = useRef({ x: 0, y: 0, ignored: true });
@@ -639,6 +641,53 @@ function App() {
   const toggleMyItem = (item) => {
     if (selectedMyItems.find(i => i.id === item.id)) setSelectedMyItems(selectedMyItems.filter(i => i.id !== item.id));
     else setSelectedMyItems([...selectedMyItems, item]);
+  };
+
+  const handleToggleListingStatus = async (item) => {
+    if (!user?.user_id || listingActionId === item.id) return;
+    const isSold = (item.status || 'active').toLowerCase() === 'sold';
+    const nextStatus = isSold ? 'active' : 'sold';
+    setListingActionId(item.id);
+    try {
+      const res = await fetch(`${API_URL}/listings/${item.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-User-Id': String(user.user_id),
+        },
+        body: JSON.stringify({ user_id: Number(user.user_id), status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to update listing status');
+      const updatedStatus = data.status || nextStatus;
+      setSwapFeed((prev) => prev.map((it) => (it.id === item.id ? { ...it, status: updatedStatus } : it)));
+      setPublicFeed((prev) => prev.map((it) => (it.id === item.id ? { ...it, status: updatedStatus } : it)));
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setListingActionId(null);
+    }
+  };
+
+  const handleDeleteListing = async (item) => {
+    if (!user?.user_id || listingActionId === item.id) return;
+    if (!window.confirm(`Delete "${item.title}"? This action cannot be undone.`)) return;
+    setListingActionId(item.id);
+    try {
+      const res = await fetch(`${API_URL}/listings/${item.id}?user_id=${encodeURIComponent(user.user_id)}`, {
+        method: 'DELETE',
+        headers: { 'X-User-Id': String(user.user_id) },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to delete listing');
+      setSwapFeed((prev) => prev.filter((it) => it.id !== item.id));
+      setPublicFeed((prev) => prev.filter((it) => it.id !== item.id));
+      fetchMySwaps();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setListingActionId(null);
+    }
   };
 
   const submitSwapOffer = async () => {
@@ -1348,18 +1397,52 @@ function App() {
                   <div className="bundle-card">
                     <h3 style={{marginBottom: '16px', color: '#FFFFFF'}}>📦 Official Course Bundle</h3>
                     <div className="swap-grid" style={{marginTop: 0}}>
-                      {swapFeed.map(item => (
-                        <div key={item.id} className="item-card">
-                          <span className="badge-condition">{item.course_code}</span><h3 style={{fontSize: '18px', marginTop: '10px', color: '#FFFFFF'}}>{item.title}</h3><h4 style={{ margin: '8px 0', fontSize: '20px', color: '#0ea5e9' }}>₹{item.estimated_value}</h4>
-                          {item.user_id === user.user_id ? (
-                            <div style={{ textAlign: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '9999px', color: '#9CA3AF', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.18em', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                              Your Listing
+                      {swapFeed.map(item => {
+                        const isOwner = Number(item.owner_id ?? item.user_id) === Number(user.user_id);
+                        const isSold = (item.status || 'active').toLowerCase() === 'sold';
+                        const isBusy = listingActionId === item.id;
+                        return (
+                        <div key={item.id} className={`item-card ${isSold ? 'opacity-70' : ''}`}>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="badge-condition">{item.course_code}</span>
+                            {isSold && <span className="badge-condition !text-[#F472B6] !border-[#F472B6]/50 !bg-[#F472B6]/15">SOLD</span>}
+                          </div>
+                          <h3 style={{fontSize: '18px', marginTop: '10px', color: '#FFFFFF'}}>{item.title}</h3>
+                          <h4 style={{ margin: '8px 0', fontSize: '20px', color: '#0ea5e9' }}>₹{item.estimated_value}</h4>
+                          {isOwner ? (
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleToggleListingStatus(item)}
+                                className="studio-glass-btn flex-1 !py-2 !px-3 !text-[11px]"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0ea5e9] shrink-0" />
+                                <span>{isSold ? 'Mark Active' : 'Mark as Sold'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleDeleteListing(item)}
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 text-[11px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-45"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>Delete</span>
+                              </button>
                             </div>
                           ) : (
-                            <button onClick={() => openTradeModal(item)} className="submit-btn btn-outline" style={{padding: '8px'}}>Add to Request</button>
+                            <button
+                              type="button"
+                              disabled={isSold}
+                              onClick={() => openTradeModal(item)}
+                              className="submit-btn btn-outline"
+                              style={{padding: '8px'}}
+                            >
+                              {isSold ? 'Sold' : 'Add to Request'}
+                            </button>
                           )}
                         </div>
-                      ))}
+                      );})}
                     </div>
                   </div>
                 )}
@@ -1562,10 +1645,15 @@ function App() {
                   {isFetching ? (<><SkeletonCard /><SkeletonCard /><SkeletonCard /></>) : filteredSwapFeed.length === 0 ? (
                     <div className="empty-state" style={{gridColumn: '1 / -1'}}><div className="empty-state-icon">📦</div><h3>No active listings match the selected filter</h3></div>
                   ) : (
-                    filteredSwapFeed.map(item => (
-                      <article key={item.id} className="item-card flex flex-col justify-between gap-4">
+                    filteredSwapFeed.map(item => {
+                      const isOwner = Number(item.owner_id ?? item.user_id) === Number(user.user_id);
+                      const isSold = (item.status || 'active').toLowerCase() === 'sold';
+                      const isBusy = listingActionId === item.id;
+                      return (
+                      <article key={item.id} className={`item-card flex flex-col justify-between gap-4 transition-opacity ${isSold ? 'opacity-70' : ''}`}>
                         <div className="space-y-3">
                           <div className="flex flex-wrap gap-2">
+                            {isSold && <span className="badge-condition !text-[#F472B6] !border-[#F472B6]/50 !bg-[#F472B6]/15">SOLD</span>}
                             <span className="badge-condition">{item.course_code || item.category}</span>
                             {item.listing_type.includes('Rent') && <span className="badge-condition rental-tag">For Rent</span>}
                             {item.listing_type.includes('Giveaway') && <span className="badge-condition giveaway-tag">Free / Giveaway</span>}
@@ -1573,40 +1661,74 @@ function App() {
                           </div>
 
                           <div>
-                            <h3 className="font-display-cabinet text-xl text-white leading-snug m-0">{item.title}</h3>
+                            <h3 className="font-display-cabinet text-xl text-white leading-snug m-0 break-words">{item.title}</h3>
                             <p className="text-xs text-gray-400 mt-1 mb-0">{item.category} • {item.location || 'On-Campus'}</p>
                           </div>
                         </div>
 
                         <div className="space-y-3 pt-3 border-t border-white/10">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5">
-                              <div className="avatar">{getInitials(item.owner)}</div>
-                              <div className="text-xs leading-tight">
-                                <strong className="block text-white font-bold">{item.owner}</strong>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="avatar shrink-0">{getInitials(item.owner)}</div>
+                              <div className="text-xs leading-tight min-w-0">
+                                <strong className="block text-white font-bold truncate">{item.owner}</strong>
                                 <span className="text-gray-400">★ {item.owner_rating} • {item.owner_badge}</span>
                               </div>
                             </div>
-                            <span className="font-display-cabinet text-2xl text-white tabular-nums">
+                            <span className="font-display-cabinet text-2xl text-white tabular-nums shrink-0">
                               {item.listing_type.includes('Giveaway') ? 'FREE' : `₹${item.estimated_value}`}
                             </span>
                           </div>
 
-                          <div className="flex gap-2">
-                            {item.user_id === user.user_id ? (
-                              <div className="flex-1 text-center py-2.5 rounded-full bg-white/5 border border-white/10 studio-mono-label text-gray-400">
-                                Your Listing
-                              </div>
+                          <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                            {isOwner ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleToggleListingStatus(item)}
+                                  className="studio-glass-btn flex-1 !py-2.5 !px-3 !text-[11px]"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0ea5e9] shrink-0" />
+                                  <span>{isSold ? 'Mark Active' : 'Mark as Sold'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleDeleteListing(item)}
+                                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full border border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 text-[11px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-45 shrink-0"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Delete</span>
+                                </button>
+                              </>
                             ) : (
                               <>
-                                <button type="button" onClick={() => openTradeModal(item)} className="submit-btn" style={{ flex: 4 }}>Secure Swap</button>
-                                <button type="button" onClick={() => openChat(item.owner_id ?? item.user_id, item.owner)} className="submit-btn btn-outline" style={{ flex: 1, padding: '0', display: 'flex', justifyContent: 'center', alignItems: 'center' }} title="Message Owner">💬</button>
+                                <button
+                                  type="button"
+                                  disabled={isSold}
+                                  onClick={() => openTradeModal(item)}
+                                  className="submit-btn"
+                                  style={{ flex: 4 }}
+                                >
+                                  {isSold ? 'Sold Out' : 'Secure Swap'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isSold}
+                                  onClick={() => openChat(item.owner_id ?? item.user_id, item.owner)}
+                                  className="submit-btn btn-outline"
+                                  style={{ flex: 1, padding: '0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                                  title={isSold ? 'Item is sold' : 'Message Owner'}
+                                >
+                                  💬
+                                </button>
                               </>
                             )}
                           </div>
                         </div>
                       </article>
-                    ))
+                    );})
                   )}
                 </div>
               </section>
@@ -2396,19 +2518,29 @@ function App() {
 
               <div className="input-group" style={{marginBottom: '16px'}}>
                 <label>Password</label>
-                <input 
-                  type="password" 
-                  value={authForm.password} 
-                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} 
-                  className="text-input" 
-                  required 
-                />
+                <div className="relative">
+                  <input 
+                    type={showPassword ? 'text' : 'password'}
+                    value={authForm.password} 
+                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} 
+                    className="text-input !pr-11" 
+                    required 
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-gray-400 hover:text-[#0ea5e9] bg-transparent border-0 cursor-pointer flex items-center justify-center transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               
               <button type="submit" className="submit-btn">{authMode === 'login' ? 'Access Portal' : 'Register Account'}</button>
             </form>
             
-            <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', cursor: 'pointer', color: '#0ea5e9', fontWeight: '700' }} onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
+            <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', cursor: 'pointer', color: '#0ea5e9', fontWeight: '700' }} onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setShowPassword(false); }}>
               {authMode === 'login' ? "New student? Register here." : "Already have an account? Log in."}
             </p>
           </div>
